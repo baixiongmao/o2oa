@@ -16,9 +16,9 @@ if [ "$WHAT" != web ]; then
   # Maven: 先用 MVN 变量, 再用系统的, 最后找 IDEA 自带的
   MVN="${MVN:-$(command -v mvn || true)}"
   if [ -z "$MVN" ]; then
-    for f in /Applications/IntelliJ*.app/Contents/plugins/maven/lib/maven3/bin/mvn \
-             "$HOME"/Applications/IntelliJ*.app/Contents/plugins/maven/lib/maven3/bin/mvn \
-             "$HOME"/Library/Application\ Support/JetBrains/Toolbox/apps/*/ch-0/*/IntelliJ*.app/Contents/plugins/maven/lib/maven3/bin/mvn; do
+    for f in /Applications/IntelliJ*.app/Contents/plugins/maven*/lib/maven3/bin/mvn \
+             "$HOME"/Applications/IntelliJ*.app/Contents/plugins/maven*/lib/maven3/bin/mvn \
+             "$HOME"/Library/Application\ Support/JetBrains/Toolbox/apps/*/ch-0/*/IntelliJ*.app/Contents/plugins/maven*/lib/maven3/bin/mvn; do
       if [ -f "$f" ]; then MVN="$f"; break; fi
     done
   fi
