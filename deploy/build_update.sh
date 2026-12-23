@@ -13,8 +13,28 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
 [ -f o2server/pom.xml ] && [ -f gulpfile.js ] || die "请把 deploy 目录放在 O2OA 仓库的根目录下"
 
 if [ "$WHAT" != web ]; then
-  command -v mvn >/dev/null || die "没有安装 Maven (需要 3.6 以上)"
-  mvn -version 2>/dev/null | grep -q 'Java version: 11' || die "Maven 用的不是 JDK 11, 请把 JAVA_HOME 设为 JDK 11"
+  # Maven: 先用 MVN 变量, 再用系统的, 最后找 IDEA 自带的
+  MVN="${MVN:-$(command -v mvn || true)}"
+  if [ -z "$MVN" ]; then
+    for f in /Applications/IntelliJ*.app/Contents/plugins/maven/lib/maven3/bin/mvn \
+             "$HOME"/Applications/IntelliJ*.app/Contents/plugins/maven/lib/maven3/bin/mvn \
+             "$HOME"/Library/Application\ Support/JetBrains/Toolbox/apps/*/ch-0/*/IntelliJ*.app/Contents/plugins/maven/lib/maven3/bin/mvn; do
+      if [ -f "$f" ]; then MVN="$f"; break; fi
+    done
+  fi
+  [ -n "$MVN" ] && [ -f "$MVN" ] || die "找不到 Maven。在 IDEA 的 设置 > 构建、执行、部署 > 构建工具 > Maven 里查看 Maven 主路径, 然后用 MVN=主路径/bin/mvn 指定"
+  # JDK 11: 当前 JAVA_HOME 不是 11 时, 自动查找 (包括 IDEA 下载的)
+  is11() { [ -x "$1/bin/javac" ] && "$1/bin/javac" -version 2>&1 | grep '^javac 11' >/dev/null; }
+  if ! is11 "${JAVA_HOME:-/none}"; then
+    JH=""
+    for d in "$HOME"/Library/Java/JavaVirtualMachines/*/Contents/Home /Library/Java/JavaVirtualMachines/*/Contents/Home \
+             /opt/homebrew/opt/openjdk@11 /usr/local/opt/openjdk@11; do
+      if is11 "$d"; then JH="$d"; break; fi
+    done
+    [ -n "$JH" ] || die "找不到 JDK 11。可以在 IDEA 的 项目结构 > SDK > 下载 JDK 里选版本 11"
+    export JAVA_HOME="$JH"
+  fi
+  say "Maven: $MVN"; say "JDK: $JAVA_HOME"
   F=o2server/x_base_core_project/src/main/java/com/x/base/core/project/config/ExternalDataSources.java
   if grep -A2 'public Boolean enable()' "$F" | grep -q 'return false;$' && ! grep -A3 'public Boolean enable()' "$F" | grep -q isEmpty; then
     die "源码里没有 MySQL 补丁, 升级后会退回 H2。请先执行: git apply deploy/mysql.patch"
@@ -39,7 +59,7 @@ mkdir -p "$W/update"; touch "$W/start"; sleep 1
 
 if [ "$WHAT" != web ]; then
   say "编译后端 (第一次要下载依赖, 会比较久)"
-  (cd o2server && mvn clean install) || die "后端编译失败"
+  (cd o2server && sh "$MVN" clean install) || die "后端编译失败"
   [ o2server/console.jar -nt "$W/start" ] || die "没有生成新的 console.jar"
   mkdir -p "$W/update/store/jars"
   while IFS= read -r f || [ -n "$f" ]; do
