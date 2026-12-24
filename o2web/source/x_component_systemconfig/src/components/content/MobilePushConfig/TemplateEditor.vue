@@ -147,7 +147,7 @@ const condition = ref(props.event.condition || '');
 const locked = computed(()=>!!props.type && !own.value);
 
 const message = samples[props.type] || samples.task_create;
-const sample = ref(JSON.stringify(Object.assign({type: props.type || 'task_create'}, message), null, 2));
+const sample = ref(JSON.stringify(Object.assign({type: props.type || 'task_create', lang: 'zh-cn'}, message), null, 2));
 const sampleError = ref(false);
 const preview = ref({});
 const testing = ref(false);
@@ -246,7 +246,13 @@ const loadReal = async ()=>{
   } catch (e) {
     // 不是 json, 保留原文
   }
-  sample.value = JSON.stringify({type: m.type, person: m.person, title: m.title, body: content}, null, 2);
+  let lang = 'zh-cn';
+  try {
+    lang = JSON.parse(sample.value).lang || lang;
+  } catch (e) {
+    // 示例消息写错时使用默认语言
+  }
+  sample.value = JSON.stringify({type: m.type, lang, person: m.person, title: m.title, body: content}, null, 2);
 };
 
 const test = async ()=>{

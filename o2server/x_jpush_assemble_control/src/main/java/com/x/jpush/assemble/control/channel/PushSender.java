@@ -28,6 +28,10 @@ public class PushSender {
 		if (o == null || !o.isEnable()) {
 			return new SendResult(SendResult.SKIP, "推送通道没有启用");
 		}
+		if (DeviceStore.listByPerson(channel, message.getPerson()).isEmpty()) {
+			return new SendResult(SendResult.SKIP, "接收人没有绑定");
+		}
+		message.setLang(PersonLanguage.get(message.getPerson()));
 		PushChannels.Event event = o.getEvents().get(message.getType());
 		try {
 			if (event != null && !TemplateEngine.test(event.getCondition(), message.variables(config.getWebUrl()))) {

@@ -1796,7 +1796,7 @@ o2.xApplication.systemconfig.LP = {
         "noReal": "还没有这种消息",
         "syntax": "模板写法",
         "fixError": "请先修正模板：",
-        "syntaxText": "{{title}}                          取变量，会自动转义\n{{{body.html}}}                    取变量，不转义\n{{body.startTime | date:\"MM-dd HH:mm\"}}\n{{body.startTime | date:\"HH:mm\",\"+07:00\"}}   换算时区\n{{body.creatorPerson | name}}      只显示姓名\n{{body.opinion | default:\"无\"}}     为空时的内容\n{{title | truncate:50}}            限制长度\n{{body.priority | map:\"1=高\",\"*=普通\"}}  替换取值\n{{body.users | name | join:\"、\"}}   列表合并\n\n{{#if body.priority == \"高\"}}🔴{{else if body.amount > 1000}}🟡{{else}}🟢{{/if}}\n{{#each body.items}}{{@index}}. {{this.name}}{{/each}}\n{{! 注释，不会发送 }}\n\n条件：== != > < >= <=  contains  &&  ||  !  ( )\n其他过滤器：upper lower trim replace length plain urlencode raw number bool json"
+        "syntaxText": "{{title}}                          取变量，会自动转义\n{{{body.html}}}                    取变量，不转义\n{{body.startTime | date:\"MM-dd HH:mm\"}}\n{{body.startTime | date:\"HH:mm\",\"+07:00\"}}   换算时区\n{{body.creatorPerson | name}}      只显示姓名\n{{body.opinion | default:\"无\"}}     为空时的内容\n{{title | truncate:50}}            限制长度\n{{body.priority | map:\"1=高\",\"*=普通\"}}  替换取值\n{{body.users | name | join:\"、\"}}   列表合并\n\n{{#if body.priority == \"高\"}}🔴{{else if body.amount > 1000}}🟡{{else}}🟢{{/if}}\n{{#each body.items}}{{@index}}. {{this.name}}{{/each}}\n{{#if lang == \"en\"}}New task{{else}}新待办{{/if}}   按接收人的语言，改示例消息的 lang 可以预览\n{{! 注释，不会发送 }}\n\n条件：== != > < >= <=  contains  &&  ||  !  ( )\n其他过滤器：upper lower trim replace length plain urlencode raw number bool json"
     },
     "_pushConfig": {
         "pushType": "消息推送服务",

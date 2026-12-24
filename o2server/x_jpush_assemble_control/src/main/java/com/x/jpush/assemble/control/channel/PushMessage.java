@@ -27,6 +27,8 @@ public class PushMessage extends GsonPropertyObject {
 	private String title;
 	@FieldDescribe("消息内容, json 对象或 json 文本")
 	private JsonElement body;
+	@FieldDescribe("接收人的语言, 例如 zh-cn, en")
+	private String lang;
 
 	/** 模板中可以使用的全部变量. */
 	public JsonObject variables(String webUrl) {
@@ -34,6 +36,7 @@ public class PushMessage extends GsonPropertyObject {
 		o.addProperty("type", StringUtils.defaultString(type));
 		o.addProperty("person", StringUtils.defaultString(person));
 		o.addProperty("title", StringUtils.defaultString(title));
+		o.addProperty("lang", PersonLanguage.normalize(lang));
 		JsonElement content = content();
 		o.add("body", content);
 		o.addProperty("webUrl", webUrl);
@@ -117,6 +120,14 @@ public class PushMessage extends GsonPropertyObject {
 
 	public void setPerson(String person) {
 		this.person = person;
+	}
+
+	public String getLang() {
+		return lang;
+	}
+
+	public void setLang(String lang) {
+		this.lang = lang;
 	}
 
 	public String getTitle() {
