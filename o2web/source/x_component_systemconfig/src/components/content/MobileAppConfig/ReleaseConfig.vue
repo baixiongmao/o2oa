@@ -90,6 +90,7 @@
               <a @click="editing=row.id; notes=row.notes; custom=toRows(row.custom)">{{t.edit}}</a>
               <a @click="edit(row, {force: !row.force})">{{row.force ? t.forceOff : t.forceOn}}</a>
               <a @click="toggle($event, row)">{{row.enable ? t.disable : t.enable}}</a>
+              <a v-if="row.id!==latest[row.platform]" @click="remove($event, row)">{{t.remove}}</a>
             </div>
           </template>
         </el-table-column>
@@ -238,14 +239,29 @@ const save = (row)=>{
   if (fields) return edit(row, {notes: notes.value, custom: fields});
 };
 
-const toggle = (e, row)=>{
-  if (!row.enable) return edit(row, {enable: true});
-  return component.confirm('warn', e, t.disable, t.disableConfirm.replace('{version}', `${row.version} (${row.build})`), 500, 170, (dlg)=>{
+const confirm = (e, title, text, row, action)=>{
+  return component.confirm('warn', e, title, text.replace('{version}', `${row.version} (${row.build})`), 500, 190, (dlg)=>{
     dlg.close();
-    edit(row, {enable: false});
+    action();
   }, (dlg)=>{
     dlg.close();
   }, null, component.content);
+};
+
+const toggle = (e, row)=>{
+  if (!row.enable) return edit(row, {enable: true});
+  return confirm(e, t.disable, t.disableConfirm, row, ()=>edit(row, {enable: false}));
+};
+
+const remove = (e, row)=>{
+  // 中间的强制版本删除后, 更旧的 App 不再因为它而强制更新
+  const text = t.removeConfirm + (row.enable && row.force ? t.removeForce : '');
+  return confirm(e, t.remove, text, row, ()=>run(async ()=>{
+    await appReleaseAction('delete', row.id);
+    if (editing.value === row.id) editing.value = '';
+    component.notice(t.removed, 'success');
+    await load();
+  }));
 };
 
 load();

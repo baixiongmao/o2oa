@@ -17,6 +17,8 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.apache.commons.codec.binary.Hex;
 import org.apache.commons.lang3.BooleanUtils;
@@ -27,6 +29,8 @@ import com.x.base.core.project.gson.XGsonBuilder;
 
 /**
  * 发布记录保存在 config/appRelease.json; 安装包保存在 webroot/appRelease, 由 web 服务提供下载, 升级时不会被覆盖.
+ * <p>
+ * 每个版本的安装包在以记录标识命名的目录中, 文件名相同也不会互相影响.
  * <p>
  * 上传后还没有发布的安装包放在 local/temp/appRelease, 不能下载, 超过一天自动清理.
  */
@@ -165,6 +169,36 @@ class AppReleaseStore {
 			if (enable != null) {
 				release.setEnable(enable);
 			}
+			save(list);
+			return release;
+		}
+	}
+
+	/**
+	 * 删除记录和它的安装包. App 正在获取的版本不能删除.
+	 * <p>
+	 * 先删除安装包再删除记录, 中途失败时记录还在, 可以重新删除, 不会留下找不到记录的安装包.
+	 */
+	AppRelease delete(String id) throws Exception {
+		synchronized (LOCK) {
+			List<AppRelease> list = list();
+			AppRelease release = list.stream().filter(o -> StringUtils.equals(o.getId(), id)).findFirst()
+					.orElseThrow(() -> new ExceptionAppRelease("发布记录不存在."));
+			if (release == latest(list, release.getPlatform())) {
+				throw new ExceptionAppRelease("当前最新的版本不能删除, 请先下架或发布新版本.");
+			}
+			// 只删除这个版本自己的目录
+			Path folder = this.web.resolve(release.getId());
+			if (release.getId().matches("[0-9a-f-]{36}") && Files.isDirectory(folder)) {
+				List<Path> paths;
+				try (Stream<Path> stream = Files.walk(folder)) {
+					paths = stream.sorted(Comparator.reverseOrder()).collect(Collectors.toList());
+				}
+				for (Path path : paths) {
+					Files.deleteIfExists(path);
+				}
+			}
+			list.remove(release);
 			save(list);
 			return release;
 		}
