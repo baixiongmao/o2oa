@@ -16,24 +16,22 @@ class ActionAssembleWithWebServer extends BaseAction {
 
     ActionResult<Wo> execute(HttpServletRequest request, String source) throws Exception {
         ActionResult<Wo> result = new ActionResult<>();
-        WoInfo woInfo = new WoInfo();
+        Wo woInfo = new Wo();
         woInfo.setWebServer(this.getRandomWebServer(request, source));
         woInfo.setAssembles(this.getRandomAssembles(request, source));
         woInfo.setTokenName(Config.person().getTokenName());
         woInfo.setMockConfig(Config.mock());
         woInfo.setStandalone(Objects.equals(Config.currentNode().getApplication().getPort(),
                 Config.currentNode().getCenter().getPort()));
-        result.setData(new Wo(Crypto.encodeAES(XGsonBuilder.toJson(woInfo), Crypto.DESCRIBE_AES_KEY)));
+        // 临时兼容旧版 App: 同时返回明文字段和加密后的 data, 网页端仍然使用 data. App 支持解密后可以去掉明文
+        woInfo.setData(Crypto.encodeAES(XGsonBuilder.toJson(woInfo), Crypto.DESCRIBE_AES_KEY));
+        result.setData(woInfo);
         return result;
     }
 
-    public static class Wo extends GsonPropertyObject {
+    public static class Wo extends WoInfo {
 
         private static final long serialVersionUID = 6772463745917569315L;
-
-        public Wo (String data) {
-            this.data = data;
-        }
 
         @Schema(description = "数据.")
         private String data;
