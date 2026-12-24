@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 在服务器上用 root 升级 O2OA, 失败会自动还原程序
-# 用法: bash upgrade.sh o2oa_update_xxx.tar.gz     升级
+# 用法: bash upgrade.sh o2oa_update_xxx.tar.gz     升级, 也可以用增量包 o2oa_delta_xxx.tar.gz
 #       bash upgrade.sh rollback                   程序退回到上一次升级之前
 #       bash upgrade.sh service                    手动启动的 O2OA 注册成系统服务 (只需一次)
 # O2OA 不在 /data/oa/o2server 时, 在前面加 O2=目录
@@ -80,11 +80,48 @@ PKG="$1"; [ -f "$PKG" ] || die "找不到升级包: $PKG"
 umask 077
 W="$(mktemp -d "$(dirname "$O2")/.upgrade.XXXXXX")"; trap 'rm -rf "$W"' EXIT
 tar --warning=no-unknown-keyword -C "$W" -xzf "$PKG" || die "升级包解压失败"
-U="$W/update"; [ -f "$U/BUILD" ] || die "这不是 build_update.sh 生成的升级包"
-[ -f "$U/console.jar" ] || [ -d "$U/servers/webServer" ] || die "升级包是空的"
+U="$W/update"; if [ -d "$W/delta" ]; then U="$W/delta"; fi
+[ -f "$U/BUILD" ] || die "这不是 build_update.sh 生成的升级包"
+[ -f "$U/console.jar" ] || [ -d "$U/store" ] || [ -d "$U/servers/webServer" ] || die "升级包是空的"
 say "升级包: $(cat "$U/BUILD")"
 
 PY="$(command -v python3 || command -v python || command -v python2)" || die "缺少 python"
+if [ -f "$U/SAME" ]; then
+  # 增量包不包含没有变化的文件, 先确认服务器上的这些文件和新版本一致. canon 要和 make_delta.sh 中的相同
+  say "核对增量包是否适用于当前版本"
+  "$PY" - "$U/SAME" "$O2" <<'P' || die "这个增量包不适用于服务器上的版本, 没有改动任何东西。请改用完整的升级包"
+# -*- coding: utf-8 -*-
+import hashlib,io,os,sys,zipfile
+def canon(name,b):
+    if name.endswith((b'.jar',b'.war')):
+        z=zipfile.ZipFile(io.BytesIO(b)); r=[]
+        for i in z.infolist():
+            if i.filename.endswith('/'): continue
+            c=str(i.CRC)
+            if i.filename=='describe/api.json':
+                c=hashlib.md5(b'\n'.join(sorted(l.strip().rstrip(b',') for l in z.read(i).splitlines()))).hexdigest()
+            r.append((i.filename+' '+c).encode('utf-8'))
+        b=b'\n'.join(sorted(r))
+    return hashlib.md5(b).hexdigest().encode('ascii')
+root=sys.argv[2].encode('utf-8'); bad=[]; own=0; n=0
+for line in io.open(sys.argv[1],'rb').read().splitlines():
+    h,name=line.split(b' ',1); n+=1
+    # O2OA 每次启动时重新生成
+    if name.startswith(b'servers/webServer/x_desktop/res/config/'): continue
+    try:
+        with io.open(os.path.join(root,name),'rb') as f: same=canon(name,f.read())==h
+        if same: continue
+        # 图片可能是自己换的 logo, 保留
+        if name.lower().endswith((b'.png',b'.gif',b'.jpg',b'.jpeg',b'.ico',b'.svg')): own+=1; continue
+    except Exception: pass
+    bad.append(name)
+if bad:
+    print(u'    %d 个文件和新版本不一致, 例如:'%len(bad))
+    for name in bad[:10]: print(u'    '+name.decode('utf-8','replace'))
+    sys.exit(1)
+print(u'    %d 个文件一致'%(n-own)+(u', 另有 %d 张图片是服务器上改过的, 会保留'%own if own else u''))
+P
+fi
 NEED=$(( $(du -sm "$O2/store" "$O2/servers/webServer" | awk '{s+=$1}END{print s}') * 2 + 5000 ))
 [ "$(df -Pm "$O2" | awk 'NR==2{print $4}')" -ge "$NEED" ] || die "磁盘空间不足, 至少需要 ${NEED}MB"
 
@@ -146,7 +183,8 @@ touch "$B/OK"
 say "更新程序"
 chown -R "$OWNER" "$U"; chmod -R u+rwX,go+rX "$U"
 APPLY=1
-if [ -f "$U/console.jar" ]; then { cp -a "$U/console.jar" "$O2/" && cp -a "$U/store/." "$O2/store/"; } || APPLY=0; fi
+if [ -f "$U/console.jar" ]; then cp -a "$U/console.jar" "$O2/" || APPLY=0; fi
+if [ -d "$U/store" ]; then cp -a "$U/store/." "$O2/store/" || APPLY=0; fi
 if [ -d "$U/servers/webServer" ]; then cp -a "$U/servers/webServer/." "$O2/servers/webServer/" || APPLY=0; fi
 
 say "启动 (约需 1-3 分钟)"
