@@ -309,6 +309,18 @@ function eraseAppStyleImage(name) {
 function uploadAppStyleImage(name, formdata, file, callback) {
     return o2.Actions.load('x_program_center').AppStyleAction['image'+name](formdata, file, callback);
 }
+// 页面 logo
+function listWebLogo() {
+    return doAction('x_program_center', 'WebLogoAction', 'list');
+}
+function uploadWebLogo(name, file, success, failure) {
+    const formData = new FormData();
+    formData.append('file', file);
+    return o2.Actions.load('x_program_center').WebLogoAction.upload(name, formData, file, success, failure);
+}
+function resetWebLogo(name, success, failure) {
+    return o2.Actions.load('x_program_center').WebLogoAction.reset(name, success, failure);
+}
 function listDumpData() {
     return doAction('x_program_center', 'ConfigAction', 'listDumpData');
 }
@@ -385,6 +397,9 @@ export {
     saveAppStyle,
     eraseAppStyleImage,
     uploadAppStyleImage,
+    listWebLogo,
+    uploadWebLogo,
+    resetWebLogo,
     listDumpData,
     doAppPackAction,
     doMPWeixinMenuAction,

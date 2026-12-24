@@ -96,6 +96,8 @@ G="$(git describe --tags --always --dirty 2>/dev/null || echo nogit)"
 echo "$WHAT $G $(date '+%Y-%m-%d %H:%M:%S')" > "$W/update/BUILD"
 mkdir -p deploy/out
 OUT="deploy/out/o2oa_update_$(date +%Y%m%d_%H%M%S)_$WHAT.tar.gz"
-COPYFILE_DISABLE=1 tar -C "$W" --exclude='.DS_Store' -czf "$OUT" update
+NOX=--exclude=._none
+if tar --no-xattrs -cf /dev/null "$W/update/BUILD" 2>/dev/null; then NOX=--no-xattrs; fi
+COPYFILE_DISABLE=1 tar "$NOX" -C "$W" --exclude='.DS_Store' -czf "$OUT" update
 ls -lh "$OUT"
 echo "[完成] 版本: $G"

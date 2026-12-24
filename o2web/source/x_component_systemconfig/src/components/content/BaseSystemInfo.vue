@@ -7,6 +7,9 @@
         <el-tab-pane :label="lp._systemInfo.baseInfo" lazy>
           <BaseInfo></BaseInfo>
         </el-tab-pane>
+        <el-tab-pane :label="lp._logoConfig.title" lazy>
+          <LogoConfig></LogoConfig>
+        </el-tab-pane>
         <el-tab-pane :label="lp._systemInfo.systemStatus" lazy>
           <BaseServerInfo></BaseServerInfo>
         </el-tab-pane>
@@ -22,6 +25,7 @@
 <script setup>
 import {lp} from '@o2oa/component';
 import BaseInfo from './BaseSystemInfo/BaseInfo.vue';
+import LogoConfig from './BaseSystemInfo/LogoConfig.vue';
 import BaseServerInfo from './BaseSystemInfo/BaseServerInfo.vue';
 import BaseModuleInfo from './BaseSystemInfo/BaseModuleInfo.vue';
 

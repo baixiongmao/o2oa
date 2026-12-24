@@ -45,6 +45,7 @@ import com.x.program.center.jaxrs.tokenthreshold.TokenThresholdAction;
 import com.x.program.center.jaxrs.unexpectederrorlog.UnexpectedErrorLogAction;
 import com.x.program.center.jaxrs.validation.ValidationAction;
 import com.x.program.center.jaxrs.warnlog.WarnLogAction;
+import com.x.program.center.jaxrs.weblogo.WebLogoAction;
 import com.x.program.center.jaxrs.welink.WeLinkAction;
 import com.x.program.center.jaxrs.zhengwudingding.ZhengwuDingdingAction;
 
@@ -95,6 +96,7 @@ public class ActionApplication extends AbstractActionApplication {
 		classes.add(BarAction.class);
 		classes.add(FooAction.class);
 		classes.add(DeployAction.class);
+		classes.add(WebLogoAction.class);
 		return classes;
 	}
 }

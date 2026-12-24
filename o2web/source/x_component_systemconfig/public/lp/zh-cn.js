@@ -59,6 +59,33 @@ o2.xApplication.systemconfig.LP = {
 
     "select": "选择",
 
+    "_logoConfig": {
+        "title": "页面 Logo",
+        "all": "统一设置",
+        "allInfo": "上传一张 logo，自动生成下面所有位置需要的尺寸。支持 png、jpg、gif，不超过 5MB，建议使用透明背景、边长 512 像素以上的正方形 png。",
+        "uploadAll": "上传并应用到全部位置",
+        "resetAll": "全部恢复默认",
+        "upload": "上传图片",
+        "reset": "恢复默认",
+        "customized": "已自定义",
+        "default": "系统默认",
+        "login": "登录页 Logo",
+        "loginInfo": "显示在登录页系统名称旁边，36 × 36。背景是蓝色，建议使用白色或浅色 logo",
+        "desktop": "桌面左上角 Logo",
+        "desktopInfo": "登录后左上角的开始菜单按钮，40 × 40，对所有皮肤生效。背景是主题色，建议使用白色或浅色 logo",
+        "watermark": "桌面背景水印",
+        "watermarkInfo": "自动转换成浅灰色水印，500 × 300，对所有皮肤生效",
+        "qrcode": "登录二维码中间的 Logo",
+        "qrcodeInfo": "自动加白色底，64 × 64",
+        "loading": "页面加载动画",
+        "loadingInfo": "打开系统时显示。上传普通图片会自动生成缩放动画；上传 gif 会原样使用，边长不能超过 300 像素",
+        "favicon": "浏览器标签页图标",
+        "faviconInfo": "自动生成 favicon.ico，包含 16、32、48 三种尺寸",
+        "tooLarge": "图片不能超过 5MB",
+        "uploadSuccess": "Logo 已更新，刷新页面后查看",
+        "resetSuccess": "已恢复默认 Logo，刷新页面后查看",
+        "resetConfirm": "确定要将“{name}”恢复为系统默认图片吗？"
+    },
     "_systemInfo": {
         "title": "配置系统的基础信息",
         "systemName": "系统名称",
