@@ -36,7 +36,7 @@
 	"height" : "80px",
 	"margin" : "0px 18px 0px 30px",
 	"float": "left",
-	"background": "url("+MWF.defaultPath+"/xDesktop/$Authentication/default/icon/o2_logo.png) no-repeat center top"
+	"background": "url("+MWF.defaultPath+"/xDesktop/$Authentication/default/icon/o2_logo.png?v=weblogo) no-repeat center top"
   },
   "formTopTextNode" : {
 	//"font-family" : "PingFang-SC-Medium",

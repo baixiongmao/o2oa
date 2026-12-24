@@ -61,7 +61,7 @@
 }
 
 .logo_o2_40 {
-    background-image: url(../o2_core/o2/xDesktop/$Default/cyan/icons/logo_o2_40.png) !important;
+    background-image: url(../o2_core/o2/xDesktop/$Default/cyan/icons/logo_o2_40.png?v=weblogo) !important;
 }
 .icon_setting{
     background-image: url(../o2_core/o2/xDesktop/$Default/cyan/icons/icon_yyzk.png) !important;
@@ -91,7 +91,7 @@
     background-image: url(../o2_core/o2/xDesktop/$Default/cyan/icons/loading.gif) !important;
 }
 .logobg {
-    background-image: url(../o2_core/o2/xDesktop/$Default/cyan/icons/pic_logo_sy.png) !important;
+    background-image: url(../o2_core/o2/xDesktop/$Default/cyan/icons/pic_logo_sy.png?v=weblogo) !important;
 }
 .icon_startMenu_search {
     background-image: url(../o2_core/o2/xDesktop/$Default/cyan/icons/icon_sousuo_click.png) !important;

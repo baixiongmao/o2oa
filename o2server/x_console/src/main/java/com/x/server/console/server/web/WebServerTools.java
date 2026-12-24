@@ -154,7 +154,15 @@ public class WebServerTools extends JettySeverTools {
 		context.setParentLoaderPriority(true);
 		context.getMimeTypes().addMimeMapping("wcss", "application/json");
 		setExposeApi(context);
+		setLogoCache(context);
 		return context;
+	}
+
+	/** logo 可以在系统设置中更换, 要求浏览器每次都向服务器核对. */
+	private static void setLogoCache(WebAppContext webApp) {
+		FilterHolder logoCacheFilterHolder = new FilterHolder(new LogoCacheFilter());
+		LogoCacheFilter.URL_PATTERNS.forEach(
+				uri -> webApp.addFilter(logoCacheFilterHolder, uri, EnumSet.of(DispatcherType.REQUEST)));
 	}
 
 	private static void setExposeApi(WebAppContext webApp) {

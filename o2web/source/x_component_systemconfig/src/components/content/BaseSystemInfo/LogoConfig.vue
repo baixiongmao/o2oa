@@ -47,7 +47,7 @@ const load = async ()=>{
 // 图片地址不变, 主动更新当前浏览器的缓存, 刷新页面后就能看到新的 logo
 const refreshCache = (name)=>{
   const files = logos.value.filter((logo)=>name==='all' || logo.name===name).flatMap((logo)=>logo.fileList || []);
-  return Promise.all(files.map((file)=>fetch(`../${file}`, {cache: 'reload'}).catch(()=>{})));
+  return Promise.all(files.map((file)=>fetch(`../${file}?v=weblogo`, {cache: 'reload'}).catch(()=>{})));
 };
 
 const done = async (name, text)=>{

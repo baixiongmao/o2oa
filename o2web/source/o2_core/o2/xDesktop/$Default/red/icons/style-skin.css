@@ -39,7 +39,7 @@
     border-color: #66CC80;
 }
 .logo_o2_40 {
-    background-image: url(../o2_core/o2/xDesktop/$Default/red/icons/logo_o2_40.png);
+    background-image: url(../o2_core/o2/xDesktop/$Default/red/icons/logo_o2_40.png?v=weblogo);
 }
 .icon_setting{
     background-image: url(../o2_core/o2/xDesktop/$Default/red/icons/icon_yyzk.png);
@@ -69,7 +69,7 @@
     background-image: url(../o2_core/o2/xDesktop/$Default/red/icons/loading.gif);
 }
 .logobg {
-    background-image: url(../o2_core/o2/xDesktop/$Default/red/icons/pic_logo_sy.png);
+    background-image: url(../o2_core/o2/xDesktop/$Default/red/icons/pic_logo_sy.png?v=weblogo);
 }
 .icon_startMenu_search {
     background-image: url(../o2_core/o2/xDesktop/$Default/red/icons/icon_sousuo_click.png);
