@@ -74,6 +74,7 @@ public class WebServerTools extends JettySeverTools {
 		GzipHandler gzipHandler = (GzipHandler) Servers.getApplicationServer().getHandler();
 		HandlerList hanlderList = (HandlerList) gzipHandler.getHandler();
 		hanlderList.addHandler(webContext);
+		gzipHandler.addExcludedPaths(AppReleaseServlet.URL_PATTERN);
 		webContext.start();
 		LOGGER.print("****************************************");
 		LOGGER.print("* web server is started in the application server.");
@@ -122,6 +123,7 @@ public class WebServerTools extends JettySeverTools {
 			addHttpConnector(server, webServer.getPort(), true);
 		}
 		GzipHandler gzipHandler = new GzipHandler();
+		gzipHandler.addExcludedPaths(AppReleaseServlet.URL_PATTERN);
 		gzipHandler.setHandler(handlers);
 		server.setHandler(gzipHandler);
 		server.setDumpAfterStart(false);
@@ -150,12 +152,22 @@ public class WebServerTools extends JettySeverTools {
 		context.setInitParameter("org.eclipse.jetty.servlet.Default.maxCacheSize", "256000000");
 		context.setInitParameter("org.eclipse.jetty.servlet.Default.maxCachedFileSize", "200000000");
 		context.setWelcomeFiles(new String[] { "default.html", "index.html" });
-		context.setGzipHandler(new GzipHandler());
+		GzipHandler gzipHandler = new GzipHandler();
+		gzipHandler.addExcludedPaths(AppReleaseServlet.URL_PATTERN);
+		context.setGzipHandler(gzipHandler);
 		context.setParentLoaderPriority(true);
 		context.getMimeTypes().addMimeMapping("wcss", "application/json");
 		setExposeApi(context);
 		setLogoCache(context);
+		setAppRelease(context);
 		return context;
+	}
+
+	/** App 安装包下载. 压缩后不能断点续传, 所以同时在各个 GzipHandler 中排除. */
+	private static void setAppRelease(WebAppContext webApp) throws Exception {
+		ServletHolder holder = new ServletHolder(AppReleaseServlet.class);
+		holder.setInitParameter("resourceBase", Config.path_webroot(true).toUri().toString());
+		webApp.addServlet(holder, AppReleaseServlet.URL_PATTERN);
 	}
 
 	/** logo 可以在系统设置中更换, 要求浏览器每次都向服务器核对. */

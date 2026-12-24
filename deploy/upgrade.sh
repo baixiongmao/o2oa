@@ -4,7 +4,7 @@
 #       bash upgrade.sh rollback                   程序退回到上一次升级之前
 #       bash upgrade.sh service                    手动启动的 O2OA 注册成系统服务 (只需一次)
 # O2OA 不在 /data/oa/o2server 时, 在前面加 O2=目录
-set -euo pipefail
+set -euo pipefail; export PYTHONIOENCODING=utf-8
 O2="${O2:-/data/oa/o2server}"; SVC="${SVC:-o2oa}"
 say() { echo "==> $*"; }
 die() { echo "[失败] $*" >&2; exit 1; }
@@ -94,6 +94,7 @@ B="$BKROOT/$(date +%Y%m%d_%H%M%S)"; mkdir -p "$B"; chmod 755 "$BKROOT"; chown "$
 if ! running >/dev/null; then say "O2OA 没有运行, 先启动 (备份数据需要)"; start_ok || die "O2OA 启动失败, 没有改动程序"; sleep 30; fi
 # 默认的 lite 模式会漏掉聊天消息、历史版本等, 改成 full; 恢复时也要用 full
 "$PY" - "$O2/config/dumpRestoreData.json" <<'P' || die "设置 dumpRestoreData.json 失败, 没有改动程序"
+# -*- coding: utf-8 -*-
 import io,json,os,sys
 p=sys.argv[1]; d=json.load(io.open(p,encoding='utf-8')) if os.path.exists(p) else {}
 if d.get('mode')!='full':
@@ -103,6 +104,7 @@ chown "$OWNER" "$O2/config/dumpRestoreData.json"
 say "用 ctl -dd 备份数据到 $B/oa_dump (数据多时要等较久)"
 SINCE="$(date '+%Y-%m-%d %H:%M:%S')"
 "$PY" - "$O2/command.swap" "ctl -dd $B/oa_dump" <<'P' || die "无法向 O2OA 发送备份命令, 没有改动程序"
+# -*- coding: utf-8 -*-
 import fcntl,io,sys,time
 f=io.open(sys.argv[1],'ab+'); fcntl.lockf(f,fcntl.LOCK_EX)
 f.seek(0,2)
@@ -122,6 +124,7 @@ until [ -f "$B/oa_dump/catalog.json" ] && [ -f "$B/oa_dump.zip" ] && zip_ok; do
 done
 # 单类数据导出失败时 ctl -dd 不会中断, 这里逐个核对
 "$PY" - "$B/oa_dump" <<'P' || die "数据备份不完整, 没有改动程序。日志: journalctl -u $SVC"
+# -*- coding: utf-8 -*-
 import io,json,os,sys
 d=sys.argv[1]; c=json.load(io.open(os.path.join(d,'catalog.json'),encoding='utf-8'))
 bad=[x for x in os.listdir(d) if os.path.isdir(os.path.join(d,x)) and x not in c]

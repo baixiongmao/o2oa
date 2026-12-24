@@ -15,6 +15,10 @@
           <IconConfig></IconConfig>
         </el-tab-pane>
 
+        <el-tab-pane :label="lp._appRelease.title" lazy>
+          <ReleaseConfig></ReleaseConfig>
+        </el-tab-pane>
+
       </el-tabs>
     </div>
   </div>
@@ -25,6 +29,7 @@ import {lp} from '@o2oa/component';
 import ConnectConfig from '@/components/content/MobileAppConfig/ConnectConfig.vue';
 import ModuleConfig from "@/components/content/MobileAppConfig/ModuleConfig";
 import IconConfig from "@/components/content/MobileAppConfig/IconConfig";
+import ReleaseConfig from '@/components/content/MobileAppConfig/ReleaseConfig.vue';
 </script>
 
 <style scoped>

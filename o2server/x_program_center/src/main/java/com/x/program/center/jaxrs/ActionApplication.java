@@ -13,6 +13,7 @@ import com.x.program.center.jaxrs.andfx.AndFxAction;
 import com.x.program.center.jaxrs.applications.ApplicationsAction;
 import com.x.program.center.jaxrs.apppack.AppPackAction;
 import com.x.program.center.jaxrs.apppack.AppPackAnonymousAction;
+import com.x.program.center.jaxrs.apprelease.AppReleaseAction;
 import com.x.program.center.jaxrs.appstyle.AppStyleAction;
 import com.x.program.center.jaxrs.authentication.AuthenticationAction;
 import com.x.program.center.jaxrs.bar.BarAction;
@@ -99,6 +100,7 @@ public class ActionApplication extends AbstractActionApplication {
 		classes.add(DeployAction.class);
 		classes.add(WebLogoAction.class);
 		classes.add(PersonMailAction.class);
+		classes.add(AppReleaseAction.class);
 		return classes;
 	}
 }
