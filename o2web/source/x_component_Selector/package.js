@@ -34,8 +34,9 @@ o2.xApplication.Selector.package = MWF.O2Selector = new Class({
         MWF.O2Selector.selectedIndex = 1;
         if( !MWF.xApplication.Selector.LP ){
             MWF.xDesktop.requireApp("Selector", "lp."+MWF.language, null, false);
-            if( !MWF.SelectorLP )MWF.SelectorLP = MWF.xApplication.Selector.LP;
         }
+        //语言包可能已经随 base_lp 提前加载, 这时也要设置 SelectorLP
+        if( !MWF.SelectorLP )MWF.SelectorLP = MWF.xApplication.Selector.LP;
         //MWF.xDesktop.requireApp("Selector", "Actions.RestActions", null, false);
         this.loading = true;
         // if (!options.title) options.title = MWF.xApplication.Selector.LP.multiSelectTitle;
