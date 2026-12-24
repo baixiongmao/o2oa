@@ -58,6 +58,12 @@ public class ThisApplication {
 
 	public static final TableConsumeQueue tableConsumeQueue = new TableConsumeQueue();
 
+	public static final PushChannelConsumeQueue telegramConsumeQueue = new PushChannelConsumeQueue(
+			MessageConnector.CONSUME_TELEGRAM);
+
+	public static final PushChannelConsumeQueue fcmConsumeQueue = new PushChannelConsumeQueue(
+			MessageConnector.CONSUME_FCM);
+
 	public static final IMMessageDeleteQueue imMessageDeleteQueue = new IMMessageDeleteQueue();
 
 	private static final Map<Session, String> WSCLIENTS = new ConcurrentHashMap<>();
@@ -92,6 +98,8 @@ public class ThisApplication {
 		context().startQueue(mailConsumeQueue);
 		context().startQueue(jdbcConsumeQueue);
 		context().startQueue(tableConsumeQueue);
+		context().startQueue(telegramConsumeQueue);
+		context().startQueue(fcmConsumeQueue);
 		if (BooleanUtils.isTrue(Config.qiyeweixin().getEnable())
 				&& BooleanUtils.isTrue(Config.qiyeweixin().getMessageEnable())) {
 			context().startQueue(qiyeweixinConsumeQueue);

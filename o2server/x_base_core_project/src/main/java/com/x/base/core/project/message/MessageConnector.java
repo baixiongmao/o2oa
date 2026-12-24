@@ -226,6 +226,10 @@ public class MessageConnector {
     public static final String CONSUME_JDBC = "jdbc";
     // 自建表
     public static final String CONSUME_TABLE = "table";
+    // Telegram 推送
+    public static final String CONSUME_TELEGRAM = "telegram";
+    // Firebase Cloud Messaging 推送
+    public static final String CONSUME_FCM = "fcm";
     // 自定消费者类型前缀
     public static final String CONSUME_CUSTOM_PREFIX = "custom_";
 

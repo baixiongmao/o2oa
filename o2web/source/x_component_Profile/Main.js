@@ -221,6 +221,7 @@ MWF.xApplication.Profile.Main = new Class({
             this.loadEmPowerConfigAction();
             this.loadPasswordConfigActions();
             this.loadSSOConfigAction();
+            this.loadPushConfigAction();
 
         }.bind(this));
     },
@@ -907,6 +908,97 @@ MWF.xApplication.Profile.Main = new Class({
             }.bind(this));
         }
 
+    },
+
+    // 消息推送, 管理员启用 Telegram 推送后才显示
+    loadPushConfigAction: function(){
+        var node = this.content.getElement("[data-o2-type=push]");
+        var page = node && this.tab.pages.filter(function(p){
+            return p.contentNode === node || p.contentNode.contains(node);
+        })[0];
+        if (!page) return;
+        page.tabNode.hide();
+        this.telegramAreaNode = node.getElement(".o2_profile_telegramArea");
+        this.getTelegramStatus(function(data){
+            if (!data.enable) return;
+            page.tabNode.show();
+            this.loadTelegramStatus(data.bound);
+        }.bind(this));
+    },
+    getPushBindAction: function(){
+        return o2.Actions.load("x_jpush_assemble_control").PushBindAction;
+    },
+    getTelegramStatus: function(callback){
+        this.getPushBindAction().getTelegram(function(json){
+            callback(json.data);
+        }, function(){
+            // 推送服务不可用时不显示, 不影响其他设置
+            return true;
+        });
+    },
+    loadTelegramStatus: function(bound){
+        this.stopTelegramTimer();
+        var area = this.telegramAreaNode.empty();
+        new Element("div", {"text": this.lp.telegramInfo, "styles": {"margin-bottom": "15px", "color": "#999999"}}).inject(area);
+        new Element("div", {"text": bound ? this.lp.telegramBound : this.lp.telegramUnbound, "styles": {"margin-bottom": "15px"}}).inject(area);
+        var addButton = function(text, action){
+            new Element("button", {
+                "class": "mainColor_bg",
+                "text": text,
+                "styles": {"height": "36px", "padding": "0 20px", "margin-right": "10px", "border": "0", "border-radius": "5px", "cursor": "pointer"},
+                "events": {"click": action.bind(this)}
+            }).inject(area);
+        }.bind(this);
+        addButton(bound ? this.lp.telegramRebind : this.lp.telegramBind, function(){
+            this.bindTelegram();
+        });
+        if (bound){
+            addButton(this.lp.telegramUnbind, function(){
+                this.getPushBindAction().unbindTelegram(function(){
+                    this.notice(this.lp.telegramUnbindOk, "success");
+                    this.loadTelegramStatus(false);
+                }.bind(this));
+            });
+        }
+    },
+    bindTelegram: function(){
+        this.getPushBindAction().createTelegramCode({}, function(json){
+            this.stopTelegramTimer();
+            var data = json.data;
+            var area = this.telegramAreaNode.empty();
+            new Element("a", {
+                "class": "mainColor_color",
+                "text": this.lp.telegramOpen,
+                "href": data.url,
+                "target": "_blank",
+                "rel": "noopener",
+                "styles": {"font-size": "16px"}
+            }).inject(area);
+            new Element("div", {"text": this.lp.telegramStep.replace("{bot}", data.botUsername), "styles": {"margin": "15px 0", "color": "#999999"}}).inject(area);
+            new Element("div", {"text": data.command, "styles": {"padding": "10px", "background": "#f5f5f5", "user-select": "all", "word-break": "break-all"}}).inject(area);
+
+            // 绑定在 Telegram 中完成, 这里等待结果. 换绑时原来就是已绑定状态, 不能用来判断, 由用户重新打开页面查看
+            var count = 0;
+            this.getTelegramStatus(function(before){
+                if (before.bound) return;
+                this.telegramTimer = window.setInterval(function(){
+                    if (++count > 200 || !this.content || !this.content.isConnected){
+                        this.stopTelegramTimer();
+                        return;
+                    }
+                    this.getTelegramStatus(function(status){
+                        if (status.bound && this.telegramTimer){
+                            this.notice(this.lp.telegramBindOk, "success");
+                            this.loadTelegramStatus(true);
+                        }
+                    }.bind(this));
+                }.bind(this), 3000);
+            }.bind(this));
+        }.bind(this));
+    },
+    stopTelegramTimer: function(){
+        if (this.telegramTimer) window.clearInterval(this.telegramTimer);
+        this.telegramTimer = null;
     },
 
     changeIcon: function(){

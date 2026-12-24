@@ -321,6 +321,20 @@ function uploadWebLogo(name, file, success, failure) {
 function resetWebLogo(name, success, failure) {
     return o2.Actions.load('x_program_center').WebLogoAction.reset(name, success, failure);
 }
+// FCM 和 Telegram 推送
+function pushChannelAction(method, ...args) {
+    return new Promise((resolve, reject)=>{
+        const action = o2.Actions.load('x_jpush_assemble_control').PushChannelAction;
+        action[method](...args, (json)=>resolve(json.data), ()=>{
+            // 不返回 true, 由平台显示错误信息
+            reject(new Error(method));
+        });
+    });
+}
+async function getLatestMessage(type) {
+    const list = await doAction('x_message_assemble_communicate', 'MessageAction', 'listPaging', 1, 1, {type});
+    return (list && list.length) ? list[0] : null;
+}
 function listDumpData() {
     return doAction('x_program_center', 'ConfigAction', 'listDumpData');
 }
@@ -400,6 +414,8 @@ export {
     listWebLogo,
     uploadWebLogo,
     resetWebLogo,
+    pushChannelAction,
+    getLatestMessage,
     listDumpData,
     doAppPackAction,
     doMPWeixinMenuAction,

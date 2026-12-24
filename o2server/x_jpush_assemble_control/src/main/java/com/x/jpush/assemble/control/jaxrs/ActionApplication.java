@@ -7,6 +7,8 @@ import javax.ws.rs.ApplicationPath;
 import com.x.base.core.project.jaxrs.AbstractActionApplication;
 import com.x.jpush.assemble.control.jaxrs.device.DeviceAction;
 import com.x.jpush.assemble.control.jaxrs.message.MessageAction;
+import com.x.jpush.assemble.control.jaxrs.pushbind.PushBindAction;
+import com.x.jpush.assemble.control.jaxrs.pushchannel.PushChannelAction;
 
 /**
  * Jaxrs服务注册类，在此类中注册的Action会向外提供服务
@@ -19,6 +21,8 @@ public class ActionApplication extends AbstractActionApplication {
 		//提供服务的Action类需要在这里注册，不然无法向外提供服务
 		this.classes.add(DeviceAction.class);
 		this.classes.add(MessageAction.class);
+		this.classes.add(PushChannelAction.class);
+		this.classes.add(PushBindAction.class);
 
 		return this.classes;
 	}

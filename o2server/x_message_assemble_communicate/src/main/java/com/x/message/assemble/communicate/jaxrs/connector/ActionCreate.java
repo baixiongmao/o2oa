@@ -8,6 +8,7 @@ import com.x.base.core.project.cache.Cache.CacheKey;
 import com.x.base.core.project.cache.CacheManager;
 import com.x.base.core.project.config.Config;
 import com.x.base.core.project.config.Message.Consumer;
+import com.x.base.core.project.config.PushChannels;
 import com.x.base.core.project.http.ActionResult;
 import com.x.base.core.project.http.EffectivePerson;
 import com.x.base.core.project.jaxrs.WrapBoolean;
@@ -45,6 +46,7 @@ class ActionCreate extends BaseAction {
 		Wi wi = this.convertToWrapIn(jsonElement, Wi.class);
 		List<Consumer> consumers = Config.messages().getConsumers(wi.getType());
 		consumers = consumers.stream().filter(Consumer::getEnable).collect(Collectors.toList());
+		this.addPushChannel(wi.getType(), consumers);
 		Instant instant = v3instant(wi);
 		List<Message> messages = v3Assemble(wi, instant, consumers);
 		v3Save(instant, messages);
@@ -65,6 +67,21 @@ class ActionCreate extends BaseAction {
 
 		private static final long serialVersionUID = 7383440916383187868L;
 
+	}
+
+	/** FCM 和 Telegram 按 config/pushChannels.json 的设置加入, 不需要在 messages.json 中逐个配置. */
+	private void addPushChannel(String type, List<Consumer> consumers) {
+		for (String channel : List.of(MessageConnector.CONSUME_TELEGRAM, MessageConnector.CONSUME_FCM)) {
+			try {
+				if (PushChannels.enabled(channel, type)
+						&& consumers.stream().noneMatch(o -> StringUtils.equalsIgnoreCase(o.getType(), channel))) {
+					consumers.add(new Consumer(channel));
+				}
+			} catch (Exception e) {
+				// 推送配置有问题时不能影响其他通道
+				LOGGER.error(e);
+			}
+		}
 	}
 
 	private Instant v3instant(Wi wi) {
@@ -137,6 +154,10 @@ class ActionCreate extends BaseAction {
 			message = this.v3Message(wi, consumer);
 			break;
 		case MessageConnector.CONSUME_TABLE:
+			message = this.v3Message(wi, consumer);
+			break;
+		case MessageConnector.CONSUME_TELEGRAM:
+		case MessageConnector.CONSUME_FCM:
 			message = this.v3Message(wi, consumer);
 			break;
 		case MessageConnector.CONSUME_ANDFX:
@@ -405,6 +426,12 @@ class ActionCreate extends BaseAction {
 				break;
 			case MessageConnector.CONSUME_QIYEWEIXIN:
 				ThisApplication.qiyeweixinConsumeQueue.send(message);
+				break;
+			case MessageConnector.CONSUME_TELEGRAM:
+				ThisApplication.telegramConsumeQueue.send(message);
+				break;
+			case MessageConnector.CONSUME_FCM:
+				ThisApplication.fcmConsumeQueue.send(message);
 				break;
 			case MessageConnector.CONSUME_PMS_INNER:
 				ThisApplication.pmsinnerConsumeQueue.send(message);
