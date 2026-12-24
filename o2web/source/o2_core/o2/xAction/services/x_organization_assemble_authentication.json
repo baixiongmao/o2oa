@@ -50,6 +50,14 @@
     "uri": "/jaxrs/authentication/two/factory/login",
     "method": "POST"
   }, //双因素登录认证
+  "createMailCodeOnBind": {
+    "uri": "/jaxrs/authentication/mail/code",
+    "method": "POST"
+  }, //发送绑定邮箱的验证码
+  "bindMail": {
+    "uri": "/jaxrs/authentication/mail/bind",
+    "method": "POST"
+  }, //绑定邮箱并登录
   "getLoginBind": {
     "uri": "/jaxrs/authentication/bind"
   }, //扫描的二维码

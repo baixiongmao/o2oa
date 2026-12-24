@@ -1361,14 +1361,130 @@ MWF.xDesktop.Authentication.LoginForm = new Class({
                     userName : userName
                 });
             }.bind(this))
+        } else if( json.data.mailBind ){ //没有绑定邮箱
+            this.showMailBind(json);
         } else {
-            this._close();
-            if (this.formMaskNode) this.formMaskNode.destroy();
-            this.formAreaNode.destroy();
-            if (this.explorer && this.explorer.view) this.explorer.view.reload();
-            if (this.app) this.app.notice(this.lp.loginSuccess, "success");
-            this.fireEvent("postOk", json);
+            this.loginCompleted(json);
         }
+    },
+    loginCompleted: function (json) {
+        this._close();
+        if (this.formMaskNode) this.formMaskNode.destroy();
+        this.formAreaNode.destroy();
+        if (this.explorer && this.explorer.view) this.explorer.view.reload();
+        if (this.app) this.app.notice(this.lp.loginSuccess, "success");
+        this.fireEvent("postOk", json);
+    },
+    //绑定邮箱. mailBind 为 required 时还没有登录, 绑定后才登录; optional 时已经登录, 可以跳过
+    showMailBind: function (json) {
+        var lp = this.lp;
+        var required = json.data.mailBind === "required";
+        var ticket = json.data.mailBindTicket;
+
+        this.errorArea.empty();
+        this.formTableArea.setStyle("display", "none");
+        [this.bindLoginTipPic, this.bindLoginAction, this.backtoPasswordLoginTipPic, this.backtoPasswordLoginAction].each(function (node) {
+            if (node) node.setStyle("display", "none");
+        });
+
+        var area = this.mailBindNode = new Element("div", {"styles": {"padding-top": "10px"}}).inject(this.formTableArea, "before");
+        new Element("div", {"text": lp.bindMailTitle, "styles": {"font-size": "18px", "color": "#333", "margin-bottom": "10px"}}).inject(area);
+        new Element("div", {
+            "text": required ? lp.bindMailRequired : lp.bindMailOptional,
+            "styles": {"font-size": "14px", "line-height": "22px", "color": "#666", "margin-bottom": "20px"}
+        }).inject(area);
+
+        var inputStyles = {
+            "color": "#666", "font-size": "16px", "height": "42px", "line-height": "40px", "padding": "0 12px", "box-sizing": "border-box",
+            "border": "1px solid #d9d9d9", "border-radius": "4px", "background-color": "#fff", "outline": "none"
+        };
+        var mailNode = new Element("input", {"type": "email", "autocomplete": "email", "maxlength": 64, "placeholder": lp.inputYourMail, "styles": inputStyles}).inject(area);
+        mailNode.setStyles({"width": "100%", "margin-bottom": "20px"});
+        var line = new Element("div", {"styles": {"display": "flex", "margin-bottom": "20px"}}).inject(area);
+        var codeNode = new Element("input", {"type": "text", "autocomplete": "one-time-code", "maxlength": 6, "placeholder": lp.inputMailCode, "styles": inputStyles}).inject(line);
+        codeNode.setStyles({"flex": "1", "min-width": "0"});
+        var buttonStyles = Object.merge({}, this.css.inputLogin, {"box-sizing": "border-box", "padding": "0 12px"});
+        var sendNode = new Element("button", {"type": "button", "text": lp.sendVerification, "styles": buttonStyles}).inject(line);
+        sendNode.setStyles({"width": "auto", "font-size": "14px", "margin-left": "10px", "white-space": "nowrap"});
+        var okNode = new Element("button", {"type": "button", "text": lp.bindMailAction, "styles": buttonStyles}).inject(area);
+        okNode.setStyle("width", "100%");
+        var linkNode = new Element("div", {
+            "text": required ? lp.gotoLogin : lp.skip,
+            "styles": {"margin-top": "15px", "font-size": "14px", "color": "#666", "cursor": "pointer", "text-align": "right"}
+        }).inject(area);
+        var messageNode = new Element("div", {"styles": {"margin-top": "10px", "font-size": "14px", "line-height": "22px"}}).inject(area);
+
+        var show = function (text, isError) {
+            messageNode.set("text", text).setStyle("color", isError ? "#ff5c42" : "#3c75b7");
+        };
+        var fail = function (errorObj) {
+            var message = lp.accessError;
+            try {
+                message = JSON.parse(errorObj.responseText).message || message;
+            } catch (e) {}
+            show(message, true);
+        };
+        var checkMail = function () {
+            var mail = mailNode.get("value").trim();
+            if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) return mail;
+            show(lp.mailFormatError, true);
+            return "";
+        };
+        var send = function () {
+            var mail = checkMail();
+            if (!mail || sendNode.disabled) return;
+            sendNode.disabled = true;
+            this.actions.createMailCodeOnBind({"ticket": ticket, "mail": mail, "language": o2.language}, function () {
+                show(lp.bindMailSent);
+                codeNode.focus();
+                var i = 60;
+                this.timer = setInterval(function () {
+                    if (--i > 0) {
+                        sendNode.set("text", lp.resendVerification + "(" + i + ")");
+                    } else {
+                        clearInterval(this.timer);
+                        sendNode.set("text", lp.resendVerification);
+                        sendNode.disabled = false;
+                    }
+                }.bind(this), 1000);
+            }.bind(this), function (errorObj) {
+                sendNode.disabled = false;
+                fail(errorObj);
+            });
+        }.bind(this);
+        var bind = function () {
+            var mail = checkMail();
+            if (!mail || okNode.disabled) return;
+            var code = codeNode.get("value").trim();
+            if (!code) return show(lp.inputMailCode, true);
+            okNode.disabled = true;
+            this.actions.bindMail({"ticket": ticket, "mail": mail, "codeAnswer": code}, function (result) {
+                this.afterLogin(result);
+            }.bind(this), function (errorObj) {
+                okNode.disabled = false;
+                fail(errorObj);
+            });
+        }.bind(this);
+
+        sendNode.addEvent("click", send);
+        okNode.addEvent("click", bind);
+        mailNode.addEvent("keyup", function (ev) { if (ev.event.keyCode === 13) send(); });
+        codeNode.addEvent("keyup", function (ev) { if (ev.event.keyCode === 13) bind(); });
+        linkNode.addEvent("click", function () {
+            if (required) {
+                this.explorer.openLoginForm();
+                this.close();
+            } else {
+                this.loginCompleted(json);
+            }
+        }.bind(this));
+        [mailNode, codeNode].each(function (node) {
+            node.addEvents({
+                "focus": function () { node.setStyle("border-color", "#3c75b7"); },
+                "blur": function () { node.setStyle("border-color", "#d9d9d9"); }
+            });
+        });
+        mailNode.focus();
     },
     doTwoFactorlogin: function (){
         var codeItem = this.form.getItem("codeAnswerWithTwoFactorlogin");
@@ -1376,7 +1492,8 @@ MWF.xDesktop.Authentication.LoginForm = new Class({
         if ( codeItem.verify(true) ) {
             var d = {
                 credential: this.captchaLoginData.credential,
-                codeAnswer: codeItem.getValue()
+                codeAnswer: codeItem.getValue(),
+                mailBind: true
             };
             this.actions.loginByCode(d, function (json) {
                 codeItem.options.notEmpty = false;
@@ -1422,6 +1539,7 @@ MWF.xDesktop.Authentication.LoginForm = new Class({
                 d.captchaAnswer = data.captchaAnswer;
                 d.captcha = this.captcha;
             }
+            d.mailBind = true; //可以显示绑定邮箱的页面
             if( this.twoFactorLogin ){
                  this.captchaLoginData = d;
 
@@ -1455,7 +1573,8 @@ MWF.xDesktop.Authentication.LoginForm = new Class({
         } else if (this.loginType === "code") {
             d = {
                 credential: data.credential,
-                codeAnswer: data.codeAnswer
+                codeAnswer: data.codeAnswer,
+                mailBind: true
             };
             this.actions.loginByCode(d, function (json) {
                 if (callback) callback(json);
@@ -2013,6 +2132,10 @@ MWF.xDesktop.Authentication.ResetPasswordForm = new Class({
 
         this.actions = MWF.Actions.get("x_organization_assemble_personal");
 
+        MWF.Actions.get("x_organization_assemble_authentication").getLoginMode(function (json) {
+            this.mailReset = json.data.mailReset; //启用后使用邮件验证码, 不使用短信
+        }.bind(this), null, false);
+
         this.actions.getRegisterMode(function (json) {
             this.signUpMode = json.data.value;
         }.bind(this), null, false);
@@ -2053,7 +2176,7 @@ MWF.xDesktop.Authentication.ResetPasswordForm = new Class({
         var stepsContainer = new Element("div", { styles: this.css.stepsContainer }).inject(this.formTableArea);
         this.step_1 = new Element("div", {
             styles: this.css.step_1_active,
-            text: this.lp.shotMessageCheck
+            text: this.mailReset ? this.lp.mailCheck : this.lp.shotMessageCheck
         }).inject(stepsContainer);
         this.stepLink_1 = new Element("div", { styles: this.css.stepLink_1 }).inject(this.step_1);
 
@@ -2070,6 +2193,7 @@ MWF.xDesktop.Authentication.ResetPasswordForm = new Class({
 
     },
     loadStepForm_1: function () {
+        var inputCode = this.mailReset ? this.lp.inputMailCode : this.lp.inputVerificationCode;
         var html = "<table width='100%' bordr='0' cellpadding='5' cellspacing='0' styles='formTable'>" +
             "<tr><td styles='formTableTitle' lable='name' width='80'></td>" +
             "   <td styles='formTableValue' width='350'>" +
@@ -2084,6 +2208,7 @@ MWF.xDesktop.Authentication.ResetPasswordForm = new Class({
             "       <div item='verificationAction' style='float:left;'></div>" +
             "       <div item='resendVerificationAction' style='float:left;display:none;'></div></td>" +
             "   </tr>" +
+            (this.mailReset ? "<tr><td styles='formTableTitle'></td><td class='mailSentTip' style='font-size:14px;line-height:22px;color:#3c75b7'></td></tr>" : "") +
             "<tr><td styles='formTableTitle'></td>" +
             "   <td styles='formTableValue' item='nextStep'></td></tr>" +
             "</table>";
@@ -2110,11 +2235,11 @@ MWF.xDesktop.Authentication.ResetPasswordForm = new Class({
                         }.bind(this)
                     },
                     codeAnswer: {
-                        text: this.lp.verificationCode, defaultValue: this.lp.inputVerificationCode, className: "inputVerificationCode2",
-                        notEmpty: true, defaultValueAsEmpty: true, emptyTip: this.lp.inputVerificationCode, event: {
-                            focus: function (it) { if (this.lp.inputVerificationCode === it.getValue()) it.setValue(""); if (!it.warningStatus) it.getElements()[0].setStyles(this.css.inputActive); }.bind(this),
+                        text: this.lp.verificationCode, defaultValue: inputCode, className: "inputVerificationCode2",
+                        notEmpty: true, defaultValueAsEmpty: true, emptyTip: inputCode, event: {
+                            focus: function (it) { if (inputCode === it.getValue()) it.setValue(""); if (!it.warningStatus) it.getElements()[0].setStyles(this.css.inputActive); }.bind(this),
                             blur: function (it) {
-                                if (it.getValue() === "") it.setValue(this.lp.inputVerificationCode);
+                                if (it.getValue() === "") it.setValue(inputCode);
                                 if (!it.warningStatus) it.getElements()[0].setStyles(this.css.inputVerificationCode2);
                             }.bind(this),
                             keyup: function (it, ev) { if (ev.event.keyCode === 13) { this.gotoStep(2) } }.bind(this)
@@ -2264,7 +2389,7 @@ MWF.xDesktop.Authentication.ResetPasswordForm = new Class({
             }).inject(this.stepNode_3);
             new Element("div", {
                 styles: this.css.resetPasswordResultWord,
-                text: this.lp.resetPasswordFailWord
+                text: this.mailReset ? this.lp.resetPasswordFailWordMail : this.lp.resetPasswordFailWord
             }).inject(area);
             action = new Element("div", {
                 styles: this.css.resetPasswordResultAction,
@@ -2307,7 +2432,7 @@ MWF.xDesktop.Authentication.ResetPasswordForm = new Class({
                 codeAnswer: this.stepForm_1.getItem("codeAnswer").getValue(),
                 password: this.stepForm_2.getItem("password").getValue()
             };
-            this.actions.resetPassword(d, function () {
+            this.actions[this.mailReset ? "resetPasswordByMail" : "resetPassword"](d, function () {
                 this.createSetForm_3(true)
             }.bind(this), function (errorObj) {
                 var error = JSON.parse(errorObj.responseText);
@@ -2351,6 +2476,7 @@ MWF.xDesktop.Authentication.ResetPasswordForm = new Class({
         } else {
             return;
         }
+        if (this.mailReset) return this.sendMailCode(it);
         this.actions.createCodeOnResetPassword(it.getValue(), function (json) {
 
         }, function (errorObj) {
@@ -2362,6 +2488,20 @@ MWF.xDesktop.Authentication.ResetPasswordForm = new Class({
         if (!flag) return false;
         this.stepForm_1.getItem("verificationAction").container.setStyle("display", "none");
         this.setResendVerification();
+    },
+    //无论用户是否存在、是否绑定邮箱, 都显示同样的提示
+    sendMailCode: function (it) {
+        this.actions.createMailCodeOnResetPassword({"credential": it.getValue(), "language": o2.language}, function () {
+            this.stepNode_1.getElement(".mailSentTip").set("text", this.lp.mailSent);
+            this.stepForm_1.getItem("verificationAction").container.setStyle("display", "none");
+            this.setResendVerification();
+        }.bind(this), function (errorObj) {
+            var message = this.lp.accessError;
+            try {
+                message = JSON.parse(errorObj.responseText).message || message;
+            } catch (e) {}
+            it.setWarning(message, "invalid");
+        }.bind(this));
     },
     setResendVerification: function () {
         var resendItem = this.stepForm_1.getItem("resendVerificationAction");

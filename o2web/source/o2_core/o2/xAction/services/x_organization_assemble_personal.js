@@ -68,6 +68,26 @@ MWF.xAction.RestActions.Action["x_organization_assemble_personal"] = new Class({
             this.action.invoke({"name": "createCodeOnResetPassword", "async": async, "parameter":{ "credential": credential }, "success": success, "failure": failure});
         }
     },
+    //fields 中的内容在启用加密时使用公钥加密
+    invokeWithEncrypt: function( name, data, fields, success, failure, async ){
+        var d = Object.clone(data);
+        var send = function(){
+            this.action.invoke({"name": name, "async": async, "data": d, "success": success, "failure": failure});
+        }.bind(this);
+        if (!layout.config.publicKey) return send();
+        o2.load("../o2_lib/jsencrypt/jsencrypt.js", function(){
+            var encrypt = new JSEncrypt();
+            encrypt.setPublicKey("-----BEGIN PUBLIC KEY-----"+layout.config.publicKey+"-----END PUBLIC KEY-----");
+            fields.each(function(key){ d[key] = encrypt.encrypt(d[key]); });
+            send();
+        });
+    },
+    createMailCodeOnResetPassword: function( data, success, failure, async ){
+        this.invokeWithEncrypt("createMailCodeOnResetPassword", data, ["credential"], success, failure, async);
+    },
+    resetPasswordByMail: function( data, success, failure, async ){
+        this.invokeWithEncrypt("resetPasswordByMail", data, ["credential", "password"], success, failure, async);
+    },
     getPersonIcon: function(id){
         var uri = "/jaxrs/person/icon";
         this.action.getAddress();

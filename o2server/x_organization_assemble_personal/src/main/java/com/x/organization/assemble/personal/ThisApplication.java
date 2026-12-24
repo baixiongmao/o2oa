@@ -2,6 +2,7 @@ package com.x.organization.assemble.personal;
 
 import com.x.base.core.project.Context;
 import com.x.base.core.project.cache.CacheManager;
+import com.x.base.core.project.mail.MailQueue;
 import com.x.organization.assemble.personal.jaxrs.exmail.QueueUpdateExmail;
 import com.x.organization.assemble.personal.schedule.DisableExpiredEmpower;
 
@@ -15,6 +16,8 @@ public class ThisApplication {
 
 	public static final QueueUpdateExmail queueUpdateExmail = new QueueUpdateExmail();
 
+	public static final MailQueue mailQueue = new MailQueue();
+
 	public static Context context() {
 		return context;
 	}
@@ -24,6 +27,7 @@ public class ThisApplication {
 			CacheManager.init(context.clazz().getSimpleName());
 			context.schedule(DisableExpiredEmpower.class, "0 0/20 * * * ?");
 			context.startQueue(queueUpdateExmail);
+			context.startQueue(mailQueue);
 		} catch (Exception e) {
 			e.printStackTrace();
 		}

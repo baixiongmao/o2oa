@@ -3,7 +3,6 @@ package com.x.organization.assemble.personal.jaxrs.reset;
 import com.google.gson.JsonElement;
 import com.x.base.core.container.EntityManagerContainer;
 import com.x.base.core.container.factory.EntityManagerContainerFactory;
-import com.x.base.core.entity.annotation.CheckPersistType;
 import com.x.base.core.project.annotation.FieldDescribe;
 import com.x.base.core.project.config.Config;
 import com.x.base.core.project.exception.ExceptionWhen;
@@ -16,7 +15,6 @@ import com.x.base.core.project.logger.LoggerFactory;
 import com.x.base.core.project.tools.Crypto;
 import com.x.organization.assemble.personal.Business;
 import com.x.organization.core.entity.Person;
-import java.util.Date;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 
@@ -50,18 +48,18 @@ class ActionReset extends BaseAction {
 			if (null == person) {
 				throw new ExceptionPersonNotExistOrInvalidAnswer();
 			}
+			// 从缓存中取到的状态可能是旧的, 重新读取后再判断
 			person = emc.find(person.getId(), Person.class, ExceptionWhen.not_found);
+			if (!resettable(person)) {
+				throw new ExceptionPersonNotExistOrInvalidAnswer();
+			}
 			if (!password.matches(Config.person().getPasswordRegex())) {
 				throw new ExceptionInvalidPassword(Config.person().getPasswordRegexHint());
 			}
 			if (BooleanUtils.isFalse(business.instrument().code().validate(person.getMobile(), codeAnswer))) {
 				throw new ExceptionPersonNotExistOrInvalidAnswer();
 			}
-			emc.beginTransaction(Person.class);
-			person.setPassword(Crypto.encrypt(password, Config.token().getKey(), Config.person().getEncryptType()));
-			person.setChangePasswordTime(new Date());
-			emc.check(person, CheckPersistType.all);
-			emc.commit();
+			resetPassword(business, person, password);
 			Wo wo = new Wo();
 			wo.setValue(true);
 			result.setData(wo);

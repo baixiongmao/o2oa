@@ -3,6 +3,7 @@ package com.x.organization.assemble.authentication.jaxrs.authentication;
 import com.google.gson.JsonElement;
 import com.x.base.core.container.EntityManagerContainer;
 import com.x.base.core.container.factory.EntityManagerContainerFactory;
+import com.x.base.core.project.annotation.FieldDescribe;
 import com.x.base.core.project.config.Config;
 import com.x.base.core.project.http.ActionResult;
 import com.x.base.core.project.http.EffectivePerson;
@@ -45,7 +46,8 @@ class ActionCodeLogin extends BaseAction {
                 wo = this.manager(request, response, wi.getCredential(), Wo.class);
             } else {
                 Person o = validatePerson(emc, business, wi.getCredential(), codeAnswer);
-                wo = this.user(request, response, business, o, Wo.class);
+                wo = this.user(request, response, business, o, Wo.class,
+                        BooleanUtils.isTrue(wi.getMailBind()) ? MailBind.PROMPT : MailBind.DENY);
             }
             result.setData(wo);
             return result;
@@ -91,6 +93,17 @@ class ActionCodeLogin extends BaseAction {
     public static class Wi extends ActionCodeLoginWi {
 
         private static final long serialVersionUID = -2301034615017126738L;
+
+        @FieldDescribe("客户端可以显示绑定邮箱的页面")
+        private Boolean mailBind;
+
+        public Boolean getMailBind() {
+            return mailBind;
+        }
+
+        public void setMailBind(Boolean mailBind) {
+            this.mailBind = mailBind;
+        }
     }
 
     @Schema(name = "com.x.organization.assemble.authentication.jaxrs.authentication.ActionCodeLogin$Wo")

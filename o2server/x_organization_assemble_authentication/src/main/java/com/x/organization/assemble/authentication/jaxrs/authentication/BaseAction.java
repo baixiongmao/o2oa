@@ -8,6 +8,7 @@ import com.x.base.core.project.bean.WrapCopier;
 import com.x.base.core.project.bean.WrapCopierFactory;
 import com.x.base.core.project.cache.CacheManager;
 import com.x.base.core.project.config.Config;
+import com.x.base.core.project.config.PersonMail;
 import com.x.base.core.project.config.Token.OauthClient;
 import com.x.base.core.project.connection.HttpConnection;
 import com.x.base.core.project.exception.PromptException;
@@ -18,6 +19,7 @@ import com.x.base.core.project.http.TokenType;
 import com.x.base.core.project.jaxrs.StandardJaxrsAction;
 import com.x.base.core.project.logger.Logger;
 import com.x.base.core.project.logger.LoggerFactory;
+import com.x.base.core.project.mail.MailPromptException;
 import com.x.base.core.project.organization.OrganizationDefinition;
 import com.x.base.core.project.scripting.GraalvmScriptingFactory;
 import com.x.base.core.project.tools.Crypto;
@@ -94,15 +96,47 @@ abstract class BaseAction extends StandardJaxrsAction {
 		return t;
 	}
 
+	/** 登录时用户没有绑定邮箱的处理方式. */
+	enum MailBind {
+		/** 不检查 */
+		SKIP,
+		/** 客户端没有绑定页面, 强制绑定时不能登录 */
+		DENY,
+		/** 客户端可以显示绑定页面 */
+		PROMPT
+	}
+
 	/** 创建普通用户返回信息 */
 	<T extends AbstractWoAuthentication> T user(HttpServletRequest request, HttpServletResponse response,
 			Business business, Person person, Class<T> cls) throws Exception {
+		return this.user(request, response, business, person, cls, MailBind.DENY);
+	}
+
+	/** 创建普通用户返回信息 */
+	<T extends AbstractWoAuthentication> T user(HttpServletRequest request, HttpServletResponse response,
+			Business business, Person person, Class<T> cls, MailBind mailBind) throws Exception {
 		T t = cls.getDeclaredConstructor().newInstance();
 		if (this.failureLocked(person)) {
 			throw new ExceptionFailureLocked(DateTools.format(person.getLockExpireTime()));
 		}
 		if (PersonStatusEnum.BAN.getValue().equals(person.getStatus())) {
 			throw new ExceptionFailureBanned();
+		}
+		// response 为空时是读取当前用户, 不是登录
+		if (null != response && MailBind.SKIP != mailBind && StringUtils.isBlank(person.getMail())) {
+			String mode = this.mailBindMode();
+			boolean required = PersonMail.BIND_REQUIRED.equals(mode);
+			if (required && MailBind.PROMPT != mailBind) {
+				throw MailPromptException.bindRequired();
+			}
+			if (MailBind.PROMPT == mailBind && !PersonMail.BIND_OFF.equals(mode)) {
+				t.setMailBind(mode);
+				t.setMailBindTicket(MailBindTicket.create(person.getId()));
+			}
+			if (required) {
+				// 绑定以后才生成令牌
+				return t;
+			}
 		}
 		person.copyTo(t, Person.password_FIELDNAME, Person.pinyin_FIELDNAME, Person.pinyinInitial_FIELDNAME,
 				Person.icon_FIELDNAME, Person.iconLdpi_FIELDNAME, Person.iconMdpi_FIELDNAME);
@@ -137,6 +171,16 @@ abstract class BaseAction extends StandardJaxrsAction {
 		this.recordLogin(person.getDistinguishedName(), HttpToken.remoteAddress(request),
 				request.getHeader(HttpToken.X_CLIENT));
 		return t;
+	}
+
+	private String mailBindMode() {
+		try {
+			return PersonMail.current().activeBindMode();
+		} catch (Exception e) {
+			// 配置文件写错时不能影响登录
+			LOGGER.error(e);
+			return PersonMail.BIND_OFF;
+		}
 	}
 
 	protected void recordLogin(String name, String address, String client) throws Exception {
@@ -248,6 +292,26 @@ abstract class BaseAction extends StandardJaxrsAction {
 		private Boolean passwordExpired;
 		@FieldDescribe("身份")
 		private List<WoIdentity> identityList;
+		@FieldDescribe("需要绑定邮箱: optional 可以跳过, required 必须绑定, 此时没有令牌")
+		private String mailBind;
+		@FieldDescribe("绑定邮箱使用的凭证")
+		private String mailBindTicket;
+
+		public String getMailBind() {
+			return mailBind;
+		}
+
+		public void setMailBind(String mailBind) {
+			this.mailBind = mailBind;
+		}
+
+		public String getMailBindTicket() {
+			return mailBindTicket;
+		}
+
+		public void setMailBindTicket(String mailBindTicket) {
+			this.mailBindTicket = mailBindTicket;
+		}
 
 		public TokenType getTokenType() {
 			return tokenType;

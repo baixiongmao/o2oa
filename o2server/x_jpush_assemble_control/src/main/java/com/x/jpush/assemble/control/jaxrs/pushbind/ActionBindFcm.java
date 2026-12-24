@@ -12,7 +12,7 @@ import com.x.jpush.assemble.control.channel.DeviceStore;
 import com.x.jpush.assemble.control.channel.TemplateException;
 import org.apache.commons.lang3.StringUtils;
 
-/** 登记 FCM 设备. token 变化后要重新登记. */
+/** 登记 FCM 设备, 每人只保留最后登记的一个, token 变化后要重新登记. */
 class ActionBindFcm extends StandardJaxrsAction {
 
 	ActionResult<Wo> execute(EffectivePerson effectivePerson, JsonElement jsonElement) throws Exception {
@@ -24,7 +24,7 @@ class ActionBindFcm extends StandardJaxrsAction {
 			throw new TemplateException("deviceType 只能是 android, ios 或 web");
 		}
 		DeviceStore.bind(MessageConnector.CONSUME_FCM, effectivePerson.getDistinguishedName(), wi.getToken(),
-				wi.getDeviceType(), false);
+				wi.getDeviceType(), true);
 		ActionResult<Wo> result = new ActionResult<>();
 		Wo wo = new Wo();
 		wo.setValue(true);

@@ -331,6 +331,14 @@ function pushChannelAction(method, ...args) {
         });
     });
 }
+function personMailAction(method, ...args) {
+    return new Promise((resolve, reject)=>{
+        // 不返回 true, 由平台显示错误信息
+        o2.Actions.load('x_program_center').PersonMailAction[method](...args, (json)=>resolve(json.data), ()=>{
+            reject(new Error(method));
+        });
+    });
+}
 async function getLatestMessage(type) {
     const list = await doAction('x_message_assemble_communicate', 'MessageAction', 'listPaging', 1, 1, {type});
     return (list && list.length) ? list[0] : null;
@@ -415,6 +423,7 @@ export {
     uploadWebLogo,
     resetWebLogo,
     pushChannelAction,
+    personMailAction,
     getLatestMessage,
     listDumpData,
     doAppPackAction,

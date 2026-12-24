@@ -7,6 +7,9 @@
         <el-tab-pane :label="lp._loginConfig.baseConfig" lazy>
           <BaseConfig></BaseConfig>
         </el-tab-pane>
+        <el-tab-pane :label="lp._mailConfig.title" name="mail" lazy>
+          <MailConfig></MailConfig>
+        </el-tab-pane>
         <el-tab-pane :label="lp._loginConfig.moreConfig" name="second" lazy>
           <MoreConfig></MoreConfig>
         </el-tab-pane>
@@ -23,6 +26,7 @@
 <script setup>
 import {lp} from '@o2oa/component';
 import BaseConfig from '@/components/content/SecurityLoginConfig/BaseConfig.vue';
+import MailConfig from '@/components/content/SecurityLoginConfig/MailConfig.vue';
 import MoreConfig from '@/components/content/SecurityLoginConfig/MoreConfig.vue';
 import LdapConfig from '@/components/content/SecurityLoginConfig/LdapConfig.vue';
 </script>

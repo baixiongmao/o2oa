@@ -41,7 +41,7 @@ class ActionSwitchUser extends BaseAction {
 				throw new ExceptionEntityNotExist(wi.getCredential(), Person.class);
 			}
 			Person o = emc.find(personId, Person.class);
-			Wo wo = this.user(request, response, business, o, Wo.class);
+			Wo wo = this.user(request, response, business, o, Wo.class, MailBind.SKIP);
 			result.setData(wo);
 			return result;
 		}

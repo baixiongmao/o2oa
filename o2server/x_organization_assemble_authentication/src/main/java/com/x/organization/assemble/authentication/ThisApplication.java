@@ -5,6 +5,7 @@ import org.apache.commons.lang3.BooleanUtils;
 import com.x.base.core.project.Context;
 import com.x.base.core.project.cache.CacheManager;
 import com.x.base.core.project.config.Config;
+import com.x.base.core.project.mail.MailQueue;
 import com.x.base.core.project.message.MessageConnector;
 import com.x.organization.assemble.authentication.jaxrs.authentication.QueueLoginRecord;
 import com.x.organization.assemble.authentication.schedule.CleanupBind;
@@ -20,6 +21,8 @@ public class ThisApplication {
 
 	public static final QueueLoginRecord queueLoginRecord = new QueueLoginRecord();
 
+	public static final MailQueue mailQueue = new MailQueue();
+
 	protected static Context context;
 
 	public static Context context() {
@@ -30,6 +33,7 @@ public class ThisApplication {
 		try {
 			CacheManager.init(context.clazz().getSimpleName());
 			context.startQueue(queueLoginRecord);
+			context.startQueue(mailQueue);
 			context.schedule(CleanupBind.class, "0 */15 * * * ?");
 			context.schedule(CleanupOauthCode.class, "0 */15 * * * ?");
 			MessageConnector.start(context());

@@ -2,7 +2,9 @@ package com.x.organization.assemble.authentication.jaxrs.authentication;
 
 import org.apache.commons.lang3.BooleanUtils;
 
+import com.x.base.core.project.annotation.FieldDescribe;
 import com.x.base.core.project.config.Config;
+import com.x.base.core.project.config.PersonMail;
 import com.x.base.core.project.http.ActionResult;
 import com.x.base.core.project.http.EffectivePerson;
 import com.x.base.core.project.logger.Logger;
@@ -27,6 +29,7 @@ class ActionMode extends BaseAction {
 		wo.setCaptchaLogin(BooleanUtils.isTrue(Config.person().getCaptchaLogin()));
 		wo.setTwoFactorLogin(BooleanUtils.isTrue(Config.person().getTwoFactorLogin()));
 		wo.setUserPwdLogin(BooleanUtils.isTrue(Config.person().getUserPwdLogin()));
+		wo.setMailReset(PersonMail.current().resetEnabled());
 		result.setData(wo);
 		return result;
 	}
@@ -35,6 +38,17 @@ class ActionMode extends BaseAction {
 	public static class Wo extends ActionModeWo {
 
 		private static final long serialVersionUID = 32670973561128681L;
+
+		@FieldDescribe("是否可以通过邮件重置密码")
+		private Boolean mailReset;
+
+		public Boolean getMailReset() {
+			return mailReset;
+		}
+
+		public void setMailReset(Boolean mailReset) {
+			this.mailReset = mailReset;
+		}
 
 	}
 

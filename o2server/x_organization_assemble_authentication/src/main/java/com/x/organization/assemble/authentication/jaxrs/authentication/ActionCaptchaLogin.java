@@ -3,6 +3,7 @@ package com.x.organization.assemble.authentication.jaxrs.authentication;
 import com.google.gson.JsonElement;
 import com.x.base.core.container.EntityManagerContainer;
 import com.x.base.core.container.factory.EntityManagerContainerFactory;
+import com.x.base.core.project.annotation.FieldDescribe;
 import com.x.base.core.project.config.Config;
 import com.x.base.core.project.http.ActionResult;
 import com.x.base.core.project.http.EffectivePerson;
@@ -60,7 +61,8 @@ class ActionCaptchaLogin extends BaseAction {
 				if (null == person) {
 					throw new ExceptionPersonNotExistOrInvalidPassword();
 				} else {
-					wo = this.user(request, response, business, person, Wo.class);
+					wo = this.user(request, response, business, person, Wo.class,
+							BooleanUtils.isTrue(wi.getMailBind()) ? MailBind.PROMPT : MailBind.DENY);
 				}
 			}
 			result.setData(wo);
@@ -86,6 +88,17 @@ class ActionCaptchaLogin extends BaseAction {
 	public static class Wi extends ActionCaptchaLoginWi {
 
 		private static final long serialVersionUID = 216758837350255868L;
+
+		@FieldDescribe("客户端可以显示绑定邮箱的页面")
+		private Boolean mailBind;
+
+		public Boolean getMailBind() {
+			return mailBind;
+		}
+
+		public void setMailBind(Boolean mailBind) {
+			this.mailBind = mailBind;
+		}
 
 	}
 

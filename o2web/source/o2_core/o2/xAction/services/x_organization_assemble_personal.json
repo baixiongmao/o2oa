@@ -22,6 +22,9 @@
   "checkPasswordOnResetPassword" : {"uri":"/jaxrs/reset/check/password/{password}"},
   "createCodeOnResetPassword" :  {"uri":"/jaxrs/reset/code/credential/{credential}"},
 
+  "createMailCodeOnResetPassword" : {"uri":"/jaxrs/reset/mail/code", "method": "POST"},
+  "resetPasswordByMail" : {"uri":"/jaxrs/reset/mail", "method": "POST"},
+
   "setPasswordAnonymous" : {"uri":"/jaxrs/reset/password/anonymous", "method": "POST"},
 
 
