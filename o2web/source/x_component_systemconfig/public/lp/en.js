@@ -1008,6 +1008,25 @@ MWF.xApplication.systemconfig.LP={
 		"highFreqDocumentMaxCount": "Incremental index single processing maximum number",
 		"highFreqDocumentMaxMinutes": "Incremental index single processing maximum duration (minutes)"
 	},
+	"_appPolicy": {
+		"title": "Privacy & Permissions",
+		"info": "Public as soon as it is saved, with no login needed. Use the address as the privacy policy link in app stores. A page without content is not available.",
+		"type": "Document",
+		"privacy": "Privacy policy",
+		"permission": "App permissions",
+		"language": "Language",
+		"address": "Public address",
+		"addressInfo": "Uses the browser language. Add ?lang=en to choose one. If a language is missing, English or another available language is shown.",
+		"name": "Title",
+		"content": "Content",
+		"contentInfo": "# Heading　## Subheading　- List　1. Numbered　**Bold**　[text](https://link)　| col | col | table\nLeave an empty line to start a new paragraph. Clear the content and save to remove a language.",
+		"example": "# Camera\nUsed to scan login codes and take photos for attachments.\n\n# Permission list\n| Permission | Purpose |\n| --- | --- |\n| Notifications | Receive task reminders |\n| Storage | Save downloaded attachments |",
+		"save": "Save",
+		"saved": "Saved and published",
+		"preview": "Preview",
+		"api": "Public API",
+		"apiInfo": "No login required. Returns the title, HTML content and updateTime, which the app can use to decide whether users must agree again."
+	},
 	"_appRelease": {
 		"title": "App Updates",
 		"publishTitle": "Publish a new version",

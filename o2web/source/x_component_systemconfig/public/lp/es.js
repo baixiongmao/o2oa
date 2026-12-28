@@ -1013,6 +1013,25 @@ MWF.xApplication.systemconfig.LP={
 		"lowFreqWorkCompletedMaxMinutesInfo": "Establece la duración máxima para realizar un procesamiento de índice, el índice deja de funcionar después de alcanzar esta duración, y la próxima vez que se ejecuta el índice, continuará ejecutándose después de la última vez que se procese al documento. El índice se detiene si cualquiera de las dos configuraciones de número máximo y tiempo de procesamiento cumple.",
 		"lowFreqDocumentMaxMinutesInfo": "Establece la duración máxima para realizar un procesamiento de índice, el índice deja de funcionar después de alcanzar esta duración, y la próxima vez que se ejecuta el índice, continuará ejecutándose después de la última vez que se procese al documento. El índice se detiene si cualquiera de las dos configuraciones de número máximo y tiempo de procesamiento cumple."
 	},
+	"_appPolicy": {
+		"title": "Privacidad y permisos",
+		"info": "Se publica al guardar y no requiere inicio de sesión. Use la dirección como enlace de privacidad en las tiendas. Una página sin contenido no está disponible.",
+		"type": "Documento",
+		"privacy": "Política de privacidad",
+		"permission": "Permisos",
+		"language": "Idioma",
+		"address": "Dirección pública",
+		"addressInfo": "Usa el idioma del navegador. Añada ?lang=en para elegir uno. Si falta un idioma, se muestra inglés u otro disponible.",
+		"name": "Título",
+		"content": "Contenido",
+		"contentInfo": "# Título　## Subtítulo　- Lista　1. Numerada　**Negrita**　[texto](https://enlace)　| col | col | tabla\nDeje una línea vacía para un párrafo nuevo. Borre el contenido y guarde para quitar un idioma.",
+		"example": "# Cámara\nSe usa para escanear códigos de acceso y hacer fotos para adjuntos.\n\n# Lista de permisos\n| Permiso | Uso |\n| --- | --- |\n| Notificaciones | Recibir avisos de tareas |\n| Almacenamiento | Guardar adjuntos descargados |",
+		"save": "Guardar",
+		"saved": "Guardado y publicado",
+		"preview": "Vista previa",
+		"api": "API pública",
+		"apiInfo": "No requiere inicio de sesión. Devuelve el título, el contenido HTML y updateTime, que la app puede usar para saber si debe pedir de nuevo el consentimiento."
+	},
 	"_appRelease": {
 		"title": "Actualizaciones",
 		"publishTitle": "Publicar nueva versión",

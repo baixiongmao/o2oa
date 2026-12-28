@@ -347,6 +347,14 @@ function appReleaseAction(method, ...args) {
         });
     });
 }
+function appPolicyAction(method, ...args) {
+    return new Promise((resolve, reject)=>{
+        // 不返回 true, 由平台显示错误信息
+        o2.Actions.load('x_program_center').AppPolicyAction[method](...args, (json)=>resolve(json.data), ()=>{
+            reject(new Error(method));
+        });
+    });
+}
 async function getLatestMessage(type) {
     const list = await doAction('x_message_assemble_communicate', 'MessageAction', 'listPaging', 1, 1, {type});
     return (list && list.length) ? list[0] : null;
@@ -433,6 +441,7 @@ export {
     pushChannelAction,
     personMailAction,
     appReleaseAction,
+    appPolicyAction,
     getLatestMessage,
     listDumpData,
     doAppPackAction,

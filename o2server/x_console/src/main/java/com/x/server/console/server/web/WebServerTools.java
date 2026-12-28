@@ -160,6 +160,7 @@ public class WebServerTools extends JettySeverTools {
 		setExposeApi(context);
 		setLogoCache(context);
 		setAppRelease(context);
+		context.addServlet(AppPolicyServlet.class, AppPolicyServlet.URL_PATTERN);
 		return context;
 	}
 

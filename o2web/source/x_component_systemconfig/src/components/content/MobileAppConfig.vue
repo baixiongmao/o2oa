@@ -19,6 +19,10 @@
           <ReleaseConfig></ReleaseConfig>
         </el-tab-pane>
 
+        <el-tab-pane :label="lp._appPolicy.title" lazy>
+          <PolicyConfig></PolicyConfig>
+        </el-tab-pane>
+
       </el-tabs>
     </div>
   </div>
@@ -30,6 +34,7 @@ import ConnectConfig from '@/components/content/MobileAppConfig/ConnectConfig.vu
 import ModuleConfig from "@/components/content/MobileAppConfig/ModuleConfig";
 import IconConfig from "@/components/content/MobileAppConfig/IconConfig";
 import ReleaseConfig from '@/components/content/MobileAppConfig/ReleaseConfig.vue';
+import PolicyConfig from '@/components/content/MobileAppConfig/PolicyConfig.vue';
 </script>
 
 <style scoped>

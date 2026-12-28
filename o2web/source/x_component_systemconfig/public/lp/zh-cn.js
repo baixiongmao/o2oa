@@ -1259,6 +1259,25 @@ o2.xApplication.systemconfig.LP = {
         "highFreqDocumentMaxMinutes": "增量索引单次处理最大时长(分钟)"
 
     },
+    "_appPolicy": {
+        "title": "隐私与权限",
+        "info": "保存后立即公开，不需要登录就可以查看，可以填写到应用商店的隐私政策地址中。没有填写内容时，页面不能访问。",
+        "type": "类型",
+        "privacy": "隐私政策",
+        "permission": "权限说明",
+        "language": "语言",
+        "address": "公开地址",
+        "addressInfo": "自动使用浏览器的语言，也可以在地址后面加 ?lang=en 指定。没有对应的语言时，显示英文或已经填写的语言。",
+        "name": "标题",
+        "content": "内容",
+        "contentInfo": "# 标题　## 小标题　- 列表　1. 编号　**加粗**　[文字](https://地址)　| 列 | 列 | 表格\n空一行表示新的一段。清空内容并保存后，这个语言不再显示。",
+        "example": "# 相机\n用于扫码登录和拍照上传附件。\n\n# 权限列表\n| 权限 | 用途 |\n| --- | --- |\n| 通知 | 接收待办提醒 |\n| 存储 | 保存下载的附件 |",
+        "save": "保存",
+        "saved": "已保存，修改立即生效",
+        "preview": "预览",
+        "api": "公开接口",
+        "apiInfo": "不需要登录。返回标题、HTML 内容和修改时间 updateTime，App 可以用修改时间判断是否需要用户重新同意。"
+    },
     "_appRelease": {
         "title": "版本更新",
         "publishTitle": "发布新版本",
