@@ -258,7 +258,7 @@ MWF.xApplication.process.Xform.Log = MWF.APPLog =  new Class(
     },
 
     loadRecordLogTable: function( list, container ){
-        var taskTable = new Element("table", {
+        var taskTable = new Element("table.o2_log_table", {
             "styles": this.form.css.logTableTask,
             "border": "0",
             "cellSpacing": "0",
@@ -1437,7 +1437,7 @@ MWF.xApplication.process.Xform.Log = MWF.APPLog =  new Class(
             }
 
 
-            var taskTable = new Element("table", {
+            var taskTable = new Element("table.o2_log_table", {
                 "styles": this.form.css.logTableTask,
                 "border": "0",
                 "cellSpacing": "0",

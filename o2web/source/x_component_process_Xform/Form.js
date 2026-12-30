@@ -5,6 +5,30 @@ MWF.xApplication.process.Xform = MWF.xApplication.process.Xform || {};
 MWF.xDesktop.requireApp("process.Xform", "lp." + MWF.language, null, false);
 //MWF.xDesktop.requireApp("process.Xform", "Package", null, false);
 
+MWF.xApplication.process.Xform.MobileFormCss = [
+    // 流转记录卡片. 组件的样式写在行内, 需要覆盖的使用 !important
+    ".o2_mobile_form .o2_table_card{display:block;border:0 !important;font-size:14px !important}",
+    ".o2_mobile_form .o2_table_card>tbody{display:block}",
+    ".o2_mobile_form .o2_table_card>tbody>tr:first-child{display:none}",
+    ".o2_mobile_form .o2_table_card>tbody>tr{display:block;margin:0 0 10px;padding:6px 0;border:1px solid #dcdfe6;border-radius:6px;background:#fff}",
+    ".o2_mobile_form .o2_table_card>tbody>tr>td{display:flow-root;box-sizing:border-box;padding:3px 12px 3px 104px !important;border:0 !important;background:none !important;line-height:22px !important;text-align:left;overflow-wrap:anywhere}",
+    ".o2_mobile_form .o2_table_card>tbody>tr>td::before{content:attr(data-label);float:left;width:84px;margin-left:-92px;color:#8a919f}",
+    ".o2_mobile_form .o2_table_card>tbody>tr>td>div{line-height:22px !important}",
+    ".o2_mobile_form .o2_table_card>tbody>tr>td.o2_table_card_empty{display:none}",
+    // 每行一组标题和内容
+    ".o2_mobile_form .o2_table_stack,.o2_mobile_form .o2_table_stack>tbody{display:block;width:100% !important;min-width:0 !important;box-sizing:border-box}",
+    ".o2_mobile_form .o2_table_stack>tbody>tr{display:flex;flex-wrap:wrap}",
+    ".o2_mobile_form .o2_table_stack>tbody>tr>td{display:block;box-sizing:border-box;flex:1 1 100%;width:auto !important;min-width:0 !important;height:auto !important;overflow-wrap:anywhere}",
+    ".o2_mobile_form .o2_table_stack>tbody>tr>td.o2_table_stack_title{flex:0 0 32%}",
+    ".o2_mobile_form .o2_table_stack>tbody>tr>td.o2_table_stack_content{flex:1 1 60%}",
+    // 宽度不参与上级单元格的计算, 不会把外面的表格撑宽
+    ".o2_mobile_form .o2_mobile_scroll{width:0;min-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}",
+    ".o2_mobile_form .o2_mobile_overflow{overflow-x:auto !important;-webkit-overflow-scrolling:touch}",
+    ".o2_mobile_form [mwftype='htmleditor'],.o2_mobile_form [mwftype='tinymceeditor']{overflow-wrap:anywhere}",
+    ".o2_mobile_form [mwftype='htmleditor'] pre{white-space:pre-wrap}",
+    ".o2_mobile_form .o2_mobile_scroll table{overflow-wrap:normal}"
+].join("\n");
+
 /** @class Form 流程表单。
  * @o2cn 流程表单
  * @o2category FormComponents
@@ -796,6 +820,134 @@ MWF.xApplication.process.Xform.Form = MWF.APPForm = new Class(
         this.fireEvent("postLoad");
         if (this.app && this.app.fireEvent) this.app.fireEvent("postLoad");
         this.checkSubformLoaded(true);
+        this._loadMobileAdapt();
+    },
+    /**
+     * 手机上的表格自适应. 表单没有单独设计手机版时会使用电脑版, 表格比屏幕宽, 超出的部分会被外层裁掉.
+     * 流转记录改为卡片, 多列的表格折成每行一组标题和内容, 仍然放不下的在表格内横向滚动.
+     */
+    _loadMobileAdapt: function () {
+        if (!layout.mobile || this.options.macro === "PageContext" || !window.MutationObserver) return;
+        var root = this.container;
+        root.addClass("o2_mobile_form");
+        if (!$("o2_mobile_form_style")) {
+            new Element("style", { "id": "o2_mobile_form_style", "text": MWF.xApplication.process.Xform.MobileFormCss }).inject(document.head);
+        }
+
+        var timer = null;
+        var run = function () {
+            timer = null;
+            if (!root.isConnected) return stop();
+            try {
+                this._adaptMobileLog(root);
+                this._adaptMobileHtml(root);
+                this._adaptMobileWidth(root);
+                this._adaptMobileTable(root);
+            } catch (e) {
+                console.warn("mobile adapt", e);
+            }
+        }.bind(this);
+        // 组件是异步载入的, 切换页签后隐藏的内容才有宽度, 所以在内容变化、点击和旋转屏幕后重新处理
+        var delay = function () {
+            if (!timer) timer = window.setTimeout(run, 100);
+        };
+        var observer = new MutationObserver(delay);
+        var stop = function () {
+            observer.disconnect();
+            window.removeEventListener("resize", delay);
+        };
+        observer.observe(root, { "childList": true, "subtree": true });
+        root.addEventListener("click", delay, true);
+        window.addEventListener("resize", delay);
+        run();
+    },
+    // 流转记录: 把表头的文字放到每个单元格上, 由样式显示成卡片
+    _adaptMobileLog: function (root) {
+        Array.from(root.querySelectorAll("table.o2_log_table")).forEach(function (table) {
+            table.classList.add("o2_table_card");
+            var titles = Array.from(table.rows[0].cells).map(function (td) { return td.textContent.trim(); });
+            Array.from(table.rows).slice(1).forEach(function (tr) {
+                Array.from(tr.cells).forEach(function (td, i) {
+                    td.setAttribute("data-label", titles[i] || "");
+                    var empty = !td.textContent.trim() && !td.querySelector("img,video,audio,canvas,svg,iframe,[style*='background']");
+                    td.classList.toggle("o2_table_card_empty", empty);
+                });
+            });
+        });
+    },
+    // 只读正文中的表格 (例如从 Word 粘贴的) 放到可以横向滚动的容器中. 编辑状态不处理, 避免改变保存的内容
+    _adaptMobileHtml: function (root) {
+        Array.from(root.querySelectorAll("[mwftype='htmleditor'] table,[mwftype='tinymceeditor'] table")).forEach(function (table) {
+            if (table.closest(".o2_mobile_scroll,.cke,.tox,[contenteditable='true']")) return;
+            var editor = table.closest("[mwftype='htmleditor'],[mwftype='tinymceeditor']");
+            if (editor.querySelector(".cke,.tox,[contenteditable='true']")) return;
+            var count = 0;
+            Array.from(table.rows).forEach(function (tr) {
+                var n = 0;
+                Array.from(tr.cells).forEach(function (td) { n += td.colSpan || 1; });
+                count = Math.max(count, n);
+            });
+            // 每列至少 80px, 避免列太多时每行只有一两个字
+            table.style.setProperty("max-width", "100%");
+            table.style.setProperty("min-width", (count * 80) + "px");
+            var node = document.createElement("div");
+            node.className = "o2_mobile_scroll";
+            table.parentNode.insertBefore(node, table);
+            node.appendChild(table);
+        });
+    },
+    // 按电脑屏幕设置了固定宽度的容器, 不超过上级的宽度
+    _adaptMobileWidth: function (root) {
+        var types = ["div", "tab", "table", "datatable", "datagrid", "datatemplate", "log", "htmleditor", "subform", "attachment"];
+        Array.from(root.querySelectorAll("[mwftype]")).forEach(function (node) {
+            if (types.indexOf(node.getAttribute("mwftype").toLowerCase()) === -1) return;
+            if (!/px/.test(node.style.width + node.style.minWidth) || !node.offsetWidth) return;
+            if (node.offsetWidth <= node.parentNode.clientWidth) return;
+            // 设计时已经允许横向滚动的不处理
+            for (var p = node.parentNode; p && p !== root; p = p.parentNode) {
+                if (/auto|scroll/.test(p.style.overflowX + p.style.overflow)) return;
+            }
+            node.style.minWidth = "0";
+            node.style.maxWidth = "100%";
+            node.style.boxSizing = "border-box";
+        });
+    },
+    _adaptMobileTable: function (root) {
+        var width = root.clientWidth;
+        // 从里到外处理, 里面的表格变窄后外面的可能就不需要处理了
+        Array.from(root.querySelectorAll("[mwftype='table']")).reverse().forEach(function (node) {
+            var table = node.querySelector("table");
+            if (!table || !table.offsetWidth || table.classList.contains("o2_table_stack")) return;
+            var type = this._getMobileTableType(table);
+            if (type && (table.offsetWidth > Math.min(node.clientWidth, width) + 1 || type.contents.some(function (td) { return td.offsetWidth && td.offsetWidth < 110; }))) {
+                type.titles.forEach(function (td) { td.classList.add("o2_table_stack_title"); });
+                type.contents.forEach(function (td) { td.classList.add("o2_table_stack_content"); });
+                table.classList.add("o2_table_stack");
+            }
+        }.bind(this));
+        Array.from(root.querySelectorAll("[mwftype='table'],[mwftype='datatable'],[mwftype='datagrid'],[mwftype='log']")).reverse().forEach(function (node) {
+            if (!node.offsetWidth || node.closest("[contenteditable='true']")) return;
+            if (node.classList.contains("o2_mobile_overflow")) node.classList.remove("o2_mobile_overflow");
+            if (node.scrollWidth > node.clientWidth + 1 && !/auto|scroll/.test(window.getComputedStyle(node).overflowX)) node.classList.add("o2_mobile_overflow");
+        });
+    },
+    // 有 4 列以上, 并且每行都是 "标题 内容 标题 内容" 时可以折行, 有纵向合并的单元格时不可以
+    _getMobileTableType: function (table) {
+        var titles = [], contents = [], wide = false;
+        var ok = Array.from(table.rows).every(function (tr) {
+            var cells = Array.from(tr.cells);
+            if (cells.length > 3) wide = true;
+            return cells.every(function (td, i) {
+                if (td.rowSpan > 1) return false;
+                if (cells.length === 1) return true;
+                var json = this._getDomjson(td);
+                var type = json && json.cellType;
+                if (type === "title") titles.push(td);
+                if (type === "content") contents.push(td);
+                return type === (i % 2 ? "content" : "title");
+            }.bind(this));
+        }.bind(this));
+        return ok && wide ? { "titles": titles, "contents": contents } : null;
     },
     checkSubformLoaded: function (isAllSubformLoaded) {
         if (isAllSubformLoaded) {
